@@ -1,59 +1,29 @@
 {
-  "commands.selectium-mod.playerAdd.added": "%1$s added to list as %2$s",
-  "commands.selectium-mod.playerAdd.failed": "%1$s is already in list",
-  "commands.selectium-mod.playerAdd.invalid": "Invalid UUID or already in list",
+  "gui.selectium-mod.general": "General",
+  "gui.selectium-mod.general.on": "On",
+  "gui.selectium-mod.general.off": "Off",
+  "gui.selectium-mod.general.settings": "Settings",
+  "gui.selectium-mod.general.allVisuals": "All Visuals: %s",
+  "gui.selectium-mod.general.groups": "Groups: %s",
+  "gui.selectium-mod.general.nicknames": "Nicknames: %s",
+  "gui.selectium-mod.general.discord": "Discord",
+  "gui.selectium-mod.general.tokenInput": "Account Link Token",
+  "gui.selectium-mod.general.discordConnecting":  "Connecting...",
+  "gui.selectium-mod.general.discordDisconnecting":  "Disconnecting...",
+  "gui.selectium-mod.general.discordDisconnect":  "Disconnect",
+  "gui.selectium-mod.general.discordConnect":  "Connect",
 
-  "commands.selectium-mod.playerEdit.edited": "%1$s changed to %2$s",
-  "commands.selectium-mod.playerEdit.failed": "%1$s is not in list",
-  "commands.selectium-mod.playerEdit.invalid": "Invalid UUID or not in list",
+  "gui.selectium-mod.players": "Players",
+  "gui.selectium-mod.players.search": "Search players",
+  "gui.selectium-mod.players.personal": "Personal data",
 
-  "commands.selectium-mod.playerRemove.removed": "%1$s removed from list",
-  "commands.selectium-mod.playerRemove.failed": "%1$s is not in list",
-  "commands.selectium-mod.playerRemove.invalid": "Invalid UUID or not in list",
+  "gui.selectium-mod.players.shared": "Shared data",
+  "gui.selectium-mod.players.category": "Category%s",
+  "gui.selectium-mod.players.group": "Group%s",
+  "gui.selectium-mod.players.nickname": "Nickname%s",
+  "gui.selectium-mod.players.remove": "Remove personal",
 
-  "commands.selectium-mod.playerGroupSet.edited": "%1$s group set to %2$s",
-  "commands.selectium-mod.playerGroupSet.removed": "%1$s group removed",
-  "commands.selectium-mod.playerGroupSet.failed": "%1$s is not in list",
-  "commands.selectium-mod.playerGroupSet.invalid": "Invalid UUID or not in list",
-
-  "commands.selectium-mod.playerGroupToggle.enable": "Player group information shown",
-  "commands.selectium-mod.playerGroupToggle.disable": "Player group information hidden",
-
-  "commands.selectium-mod.playerNicknameSet.edited": "%1$s nickname set to %2$s",
-  "commands.selectium-mod.playerNicknameSet.removed": "%1$s nickname removed",
-  "commands.selectium-mod.playerNicknameSet.failed": "%1$s is not in list",
-  "commands.selectium-mod.playerNicknameSet.invalid": "Invalid UUID or not in list",
-
-  "commands.selectium-mod.playerNicknameToggle.enable": "Player nickname information shown",
-  "commands.selectium-mod.playerNicknameToggle.disable": "Player nickname information hidden",
-
-  "commands.selectium-mod.playerClear": "Personal players cleared from list",
-
-  "commands.selectium-mod.playerToggle.enable": "Player name information shown",
-  "commands.selectium-mod.playerToggle.disable": "Player name information hidden",
-
-  "commands.selectium-mod.discordSet.connecting": "Connecting to discord server...",
-  "commands.selectium-mod.discordSet.disconnecting": "Disconnecting from discord server...",
-  "commands.selectium-mod.discordSet.connected": "Discord connected",
-  "commands.selectium-mod.discordSet.disconnected": "Discord disconnected",
-
-  "commands.selectium-mod.showStats.title": "Selectium Mod — Statistics",
-  "commands.selectium-mod.showStats.clientKills": "Personal targets killed",
-  "commands.selectium-mod.showStats.serverKills": "Shared targets killed",
-
-  "commands.selectium-mod.showHelp.title": "Selectium Mod — Commands",
-  "commands.selectium-mod.showHelp.playerAdd": "Add player to list",
-  "commands.selectium-mod.showHelp.playerEdit": "Change player from list",
-  "commands.selectium-mod.showHelp.playerRemove": "Remove player from list",
-  "commands.selectium-mod.showHelp.playerGroupEdit": "Add or change group of player on list",
-  "commands.selectium-mod.showHelp.playerGroupRemove": "Remove group of player on list",
-  "commands.selectium-mod.showHelp.playerGroupToggle": "Enable or disable player group visuals",
-  "commands.selectium-mod.showHelp.playerNicknameEdit": "Add or change nickname of player on list",
-  "commands.selectium-mod.showHelp.playerNicknameRemove": "Remove nickname of player on list",
-  "commands.selectium-mod.showHelp.playerNicknameToggle": "Enable or disable player nickname visuals",
-  "commands.selectium-mod.showHelp.playerClear": "Remove all players from list added personally",
-  "commands.selectium-mod.showHelp.playerToggle": "Enable or disable all player nametag visuals",
-  "commands.selectium-mod.showHelp.discordLink": "Connect to Selectium discord server",
-  "commands.selectium-mod.showHelp.discordUnlink": "Disconnect from Selectium discord server and remove shared players from list",
-  "commands.selectium-mod.showHelp.stats": "Display mod statistics"
+  "gui.selectium-mod.stats": "Stats",
+  "gui.selectium-mod.stats.personalKills": "Personal Targets Killed: %s",
+  "gui.selectium-mod.stats.sharedKills": "Shared Targets Killed: %s"
 }

@@ -150,7 +150,7 @@ public class ConfigManager
 
     public boolean editListPlayer(String playerName, boolean clientSide, ConfigJsonObj.Category type, String group, String nickname)
     {
-        return editListPlayer(config.playerNameList.get(playerName), clientSide, type, group ,nickname);
+        return editListPlayer(config.playerNameList.get(playerName), clientSide, type, group, nickname);
     }
 
     public boolean editListPlayer(UUID playerUUID, boolean clientSide, ConfigJsonObj.Category type, String group, String nickname)
@@ -177,15 +177,15 @@ public class ConfigManager
         ConfigJsonObj.PlayerData player = config.playerList.get(playerUUID);
         if (player == null) return false;
 
-        if (clientSide && player.clientType != null)
+        if (clientSide)
         {
+            requiresSave = (player.clientType != null);
             player.clientType = null;
-            requiresSave = true;
         }
-        else if (player.serverType != null)
+        else
         {
+            requiresSave = (player.serverType != null);
             player.serverType = null;
-            requiresSave = true;
         }
 
         if (player.clientType == null && player.serverType == null)

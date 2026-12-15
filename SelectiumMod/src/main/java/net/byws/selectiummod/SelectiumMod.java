@@ -9,7 +9,7 @@ import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import net.byws.selectiummod.command.SelectiumCommand;
+import net.byws.selectiummod.ui.Commands;
 import net.byws.selectiummod.config.ConfigManager;
 import net.byws.selectiummod.websocket.DiscordConnection;
 import net.byws.selectiummod.config.KillTracker;
@@ -32,7 +32,7 @@ public class SelectiumMod implements ClientModInitializer
 		DiscordConnection discordConnection = DiscordConnection.getInstance();
 
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
-				SelectiumCommand.register(dispatcher));
+				Commands.register(dispatcher));
 
 		ClientReceiveMessageEvents.GAME.register((component, overlay) ->
 		{

@@ -8,8 +8,8 @@
 		"Byws"
 	],
 	"contact": {
-		"homepage": "https://fabricmc.net/",
-		"sources": "https://github.com/FabricMC/fabric-example-mod"
+		"homepage": "https://modrinth.com/mod/selectium-mod",
+		"sources": "https://github.com/0byws0/Selectium"
 	},
 	"license": "MIT",
 	"icon": "assets/selectium-mod/Selectium.png",
@@ -24,8 +24,8 @@
 	],
 	"depends": {
 		"fabricloader": ">=0.18.4",
-		"minecraft": ">=1.21.10 <26.1",
-		"java": ">=21",
+		"minecraft": ">=26.1 <26.4",
+		"java": ">=25",
 		"fabric-api": "*"
 	}
 }

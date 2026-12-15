@@ -55,5 +55,24 @@
   "commands.selectium-mod.showHelp.playerToggle": "Activar o desactivar todas las etiquetas de nombre de los jugadores",
   "commands.selectium-mod.showHelp.discordLink": "Conectarse al servidor de Discord de Selectium",
   "commands.selectium-mod.showHelp.discordUnlink": "Desconectarse del servidor de Discord de Selectium y eliminar de la lista los jugadores compartidos",
-  "commands.selectium-mod.showHelp.stats": "Mostrar estadísticas del mod"
+  "commands.selectium-mod.showHelp.stats": "Mostrar estadísticas del mod",
+
+  "gui.selectium-mod.tab.general": "General",
+  "gui.selectium-mod.tab.stats": "Estadísticas",
+  "gui.selectium-mod.tab.players": "Jugadores",
+  "gui.selectium-mod.search": "Buscar jugadores",
+  "gui.selectium-mod.remove_personal": "Quitar categoría personal",
+  "gui.selectium-mod.personal": "Categoría personal",
+  "gui.selectium-mod.display": "Opciones de visualización",
+  "gui.selectium-mod.no_player": "Selecciona un jugador",
+  "gui.selectium-mod.shared": "Categoría compartida: %s",
+  "gui.selectium-mod.none": "Ninguna",
+  "gui.selectium-mod.nametags": "Nombres: %s",
+  "gui.selectium-mod.groups": "Grupos: %s",
+  "gui.selectium-mod.nicknames": "Apodos: %s",
+  "gui.selectium-mod.on": "Sí",
+  "gui.selectium-mod.off": "No",
+  "gui.selectium-mod.category.ally": "Aliado",
+  "gui.selectium-mod.category.neutral": "Neutral",
+  "gui.selectium-mod.category.target": "Objetivo"
 }
