@@ -35,9 +35,8 @@ public final class MenuScreen extends Screen
         tabNavigationBar.updateWidth(width);
 
         addRenderableWidget(tabNavigationBar);
-        doneButton = addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onClose())
-                .bounds(0, 0, 200, 20)
-                .build());
+        doneButton = addRenderableWidget(Button.builder(Component.translatable("gui.done"),
+                        b -> onClose()).build());
 
         repositionElements();
         tabNavigationBar.selectTab(0, false);
@@ -48,7 +47,7 @@ public final class MenuScreen extends Screen
     protected void repositionElements()
     {
         int buttonWidth = Math.clamp(width - 20, 0, 200);
-        doneButton.setWidth(buttonWidth);
+        doneButton.setSize(buttonWidth, 20);
         doneButton.setPosition((width - buttonWidth) / 2, height - 28);
 
         tabNavigationBar.updateWidth(width);

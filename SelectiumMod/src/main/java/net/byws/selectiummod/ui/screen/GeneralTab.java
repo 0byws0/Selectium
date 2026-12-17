@@ -18,13 +18,10 @@ import net.byws.selectiummod.websocket.DiscordConnection;
 
 public final class GeneralTab implements Tab
 {
-    private final StringWidget settingsLabel;
-    private final Button nametagsButton;
-    private final Button groupsButton;
-    private final Button nicknamesButton;
+    private final StringWidget settingsLabel, discordLabel;
+    private final Button visualsButton, groupsButton, nicknamesButton;
     private final EditBox tokenBox;
     private final Button discordLinkButton;
-    private final StringWidget discordLabel;
 
     private String token;
 
@@ -38,17 +35,17 @@ public final class GeneralTab implements Tab
         this.groupsButton = Button.builder(Component.empty(), b ->
         {
             configManager.setEnableGroupInfo(!configManager.getEnableGroupInfo());
-            update();
+            updateState();
         }).build();
         this.nicknamesButton = Button.builder(Component.empty(), b ->
         {
             configManager.setEnableNicknameInfo(!configManager.getEnableNicknameInfo());
-            update();
+            updateState();
         }).build();
-        this.nametagsButton = Button.builder(Component.empty(), b ->
+        this.visualsButton = Button.builder(Component.empty(), b ->
         {
             configManager.setEnableInfo(!configManager.getEnableInfo());
-            update();
+            updateState();
         }).build();
 
         this.token = "";
@@ -62,21 +59,21 @@ public final class GeneralTab implements Tab
         {
             if (discordConnection.isDisconnected())
             {
-                if (!token.isEmpty()) configManager.setToken(token);
+                if (!token.isBlank()) configManager.setToken(token);
                 discordConnection.connect().whenCompleteAsync((ws, ex) ->
-                                update(), Minecraft.getInstance()::execute);
+                                updateState(), Minecraft.getInstance()::execute);
             }
             else if (discordConnection.isConnected())
             {
                 configManager.setToken(null);
                 configManager.clearList(false);
                 discordConnection.disconnect().whenCompleteAsync((ws, ex) ->
-                        update(), Minecraft.getInstance()::execute);
+                        updateState(), Minecraft.getInstance()::execute);
             }
-            update();
+            updateState();
         }).build();
 
-        update();
+        updateState();
     }
 
     @Override
@@ -89,7 +86,7 @@ public final class GeneralTab implements Tab
     public void visitChildren(Consumer<AbstractWidget> childrenConsumer)
     {
         childrenConsumer.accept(settingsLabel);
-        childrenConsumer.accept(nametagsButton);
+        childrenConsumer.accept(visualsButton);
         childrenConsumer.accept(groupsButton);
         childrenConsumer.accept(nicknamesButton);
         childrenConsumer.accept(discordLabel);
@@ -100,13 +97,13 @@ public final class GeneralTab implements Tab
     @Override
     public void doLayout(ScreenRectangle screenRectangle)
     {
-        int contentWidth = Math.clamp(screenRectangle.width() - 60, 0, 420);
+        int contentWidth = Math.clamp(screenRectangle.width() - 80, 0, 420);
         int left = screenRectangle.left() + (screenRectangle.width() - contentWidth) / 2;
         int top = screenRectangle.top();
 
         settingsLabel.setPosition(left, top);
-        nametagsButton.setSize(contentWidth, 20);
-        nametagsButton.setPosition(left, top + 18);
+        visualsButton.setSize(contentWidth, 20);
+        visualsButton.setPosition(left, top + 18);
         groupsButton.setSize(contentWidth  / 2 - 2, 20);
         groupsButton.setPosition(left, top + 42);
         nicknamesButton.setSize(contentWidth  / 2 - 2, 20);
@@ -122,14 +119,14 @@ public final class GeneralTab implements Tab
         discordLinkButton.setPosition(left + (int)(contentWidth / 1.2), top + 140);
     }
 
-    private void update()
+    private void updateState()
     {
         ConfigManager configManager = ConfigManager.getInstance();
         DiscordConnection discordConnection = DiscordConnection.getInstance();
 
         boolean infoEnabled = configManager.getEnableInfo();
 
-        nametagsButton.setMessage(Component.translatable("gui.selectium-mod.general.allVisuals", state(infoEnabled))
+        visualsButton.setMessage(Component.translatable("gui.selectium-mod.general.allVisuals", state(infoEnabled))
                 .withStyle(ChatFormatting.WHITE));
         groupsButton.setMessage(Component.translatable("gui.selectium-mod.general.groups", state(configManager.getEnableGroupInfo()))
                 .withStyle(ChatFormatting.WHITE));

@@ -13,15 +13,16 @@ import net.byws.selectiummod.config.ConfigManager;
 
 public final class StatsTab implements Tab
 {
-    private final StringWidget personalKillsLabel;
-    private final StringWidget sharedKillsLabel;
+    private final StringWidget personalKillsLabel, sharedKillsLabel;
 
     public StatsTab(Font font)
     {
-        this.personalKillsLabel = new StringWidget(Component.empty(), font);
-        this.sharedKillsLabel = new StringWidget(Component.empty(), font);
+        ConfigManager configManager = ConfigManager.getInstance();
 
-        update();
+        this.personalKillsLabel = new StringWidget(Component.translatable("gui.selectium-mod.stats.personalKills",
+                configManager.getKills(true)).withStyle(ChatFormatting.RED), font);
+        this.sharedKillsLabel = new StringWidget(Component.translatable("gui.selectium-mod.stats.sharedKills",
+                configManager.getKills(false)).withStyle(ChatFormatting.DARK_RED), font);
     }
 
     @Override
@@ -49,15 +50,5 @@ public final class StatsTab implements Tab
 
         sharedKillsLabel.setMaxWidth(contentWidth);
         sharedKillsLabel.setPosition(left, top + 30);
-    }
-
-    private void update()
-    {
-        ConfigManager configManager = ConfigManager.getInstance();
-
-        personalKillsLabel.setMessage(Component.translatable("gui.selectium-mod.stats.personalKills",
-                        configManager.getKills(true)).withStyle(ChatFormatting.RED));
-        sharedKillsLabel.setMessage(Component.translatable("gui.selectium-mod.stats.sharedKills",
-                        configManager.getKills(false)).withStyle(ChatFormatting.DARK_RED));
     }
 }

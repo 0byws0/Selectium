@@ -332,6 +332,6 @@ public class DiscordConnection
         Set<UUID> serverPlayerList = gson.fromJson(message.get("payload"), REMOVE_FORMAT.getType());
         ConfigManager configManager = ConfigManager.getInstance();
 
-        serverPlayerList.forEach((playerUUID) -> configManager.removeListPlayer(playerUUID, false));
+        serverPlayerList.forEach(playerUUID -> configManager.removeListPlayer(playerUUID, false));
     }
 }

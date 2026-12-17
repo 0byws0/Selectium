@@ -25,12 +25,17 @@ public class ConfigJsonObj
 
     public static class PlayerData
     {
-        public Boolean clientSide; // old data
-        public Category type; // old data
+        private Boolean clientSide; // old data
+        private Category type; // old data
         public Category clientType;
         public Category serverType;
         public String group;
         public String nickname;
+
+        public PlayerData(PlayerData playerData)
+        {
+            this(playerData.clientType, playerData.serverType, playerData.group, playerData.nickname);
+        }
 
         public PlayerData(Category clientType, Category serverType, String group, String nickname)
         {
@@ -47,9 +52,9 @@ public class ConfigJsonObj
         }
     }
 
-    public String token = null; // old data
+    private String token = null; // old data
     public HashMap<UUID, String> tokens = new HashMap<>();
-    public HashMap<UUID, PlayerData> playerCatList = null; // old data
+    private HashMap<UUID, PlayerData> playerCatList = null; // old data
     public HashMap<UUID, PlayerData> playerList = new HashMap<>();
     public HashMap<String, UUID> playerNameList = new HashMap<>();
     public int clientKills = 0;

@@ -8,7 +8,6 @@ import com.google.gson.Gson;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Map;
 import java.util.HashMap;
 import java.util.UUID;
 
@@ -22,7 +21,7 @@ public class ConfigManager
     
     private ConfigJsonObj config;
     private boolean requiresSave;
-    private final Map<String, UUID> onlinePlayers = new HashMap<>();
+    private final HashMap<String, UUID> onlinePlayers = new HashMap<>();
 
     private ConfigManager(Logger modLogger, Gson gson)
     {
@@ -80,15 +79,24 @@ public class ConfigManager
         requiresSave = false;
     }
 
-    public Map<String, UUID> getOnlinePlayers() { return new HashMap<>(onlinePlayers); }
+    public HashMap<String, UUID> getOnlinePlayers() { return new HashMap<>(onlinePlayers); }
 
-    public Map<UUID, ConfigJsonObj.PlayerData> getPlayerList() { return new HashMap<>(config.playerList); }
+    public HashMap<UUID, ConfigJsonObj.PlayerData> getPlayerList()
+    {
+        HashMap<UUID, ConfigJsonObj.PlayerData> copy = new HashMap<>();
+        config.playerList.forEach((uuid, playerData) -> copy.put(uuid, new ConfigJsonObj.PlayerData(playerData)));
+        return copy;
+    }
 
-    public Map<String, UUID> getPlayerNameList() { return new HashMap<>(config.playerNameList); }
+    public HashMap<String, UUID> getPlayerNameList() { return new HashMap<>(config.playerNameList); }
 
     public ConfigJsonObj.PlayerData getPlayerData(String playerName) { return getPlayerData(config.playerNameList.get(playerName)); }
 
-    public ConfigJsonObj.PlayerData getPlayerData(UUID playerUUID) { return config.playerList.get(playerUUID); }
+    public ConfigJsonObj.PlayerData getPlayerData(UUID playerUUID)
+    {
+        ConfigJsonObj.PlayerData playerData = config.playerList.get(playerUUID);
+        return (playerData == null) ? null : new ConfigJsonObj.PlayerData(playerData);
+    }
 
     public int getKills(boolean clientSide) { return (clientSide) ? config.clientKills : config.serverKills; }
 
@@ -137,9 +145,12 @@ public class ConfigManager
 
     public boolean addListPlayer(UUID playerUUID, boolean clientSide, ConfigJsonObj.Category type, String group, String nickname)
     {
+        if (type == null) type = ConfigJsonObj.Category.ALLY;
+        if (group == null) group = "";
+        if (nickname == null) nickname = "";
+
         if (playerUUID != null && config.playerList.putIfAbsent(playerUUID,
-                new ConfigJsonObj.PlayerData((clientSide) ? type : null, (clientSide) ? null : type,
-                        (group == null) ? "" : group, (nickname == null) ? "" : nickname)) == null)
+                new ConfigJsonObj.PlayerData((clientSide) ? type : null, (clientSide) ? null : type, group, nickname)) == null)
         {
             requiresSave = true;
             return true;
@@ -200,7 +211,7 @@ public class ConfigManager
 
     public void clearList(boolean clientSide)
     {
-        getPlayerList().forEach((playerUUID, playerData) -> removeListPlayer(playerUUID, clientSide));
+        getPlayerList().keySet().forEach(playerUUID -> removeListPlayer(playerUUID, clientSide));
         config.playerNameList.clear();
         requiresSave = true;
     }
