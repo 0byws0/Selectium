@@ -136,11 +136,11 @@ public final class KillTracker
             ConfigJsonObj.PlayerData player = configManager.getPlayerData(playerName);
             if (player == null) continue;
 
-            if (ConfigJsonObj.Category.TARGET.equals(player.clientType))
+            if (ConfigJsonObj.Category.TARGET.equals(player.personalCategory))
             {
                 configManager.setKills(configManager.getKills(true) + 1, true);
             }
-            if (ConfigJsonObj.Category.TARGET.equals(player.serverType)) ++serverSideKills;
+            if (ConfigJsonObj.Category.TARGET.equals(player.sharedCategory)) ++serverSideKills;
 
             break;
         }

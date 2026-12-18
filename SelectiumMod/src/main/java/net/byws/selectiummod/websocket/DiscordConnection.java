@@ -320,9 +320,11 @@ public class DiscordConnection
 
         serverPlayerList.forEach((playerUUID, updatedPlayer) ->
         {
-            if (!configManager.addListPlayer(playerUUID, false, updatedPlayer.serverType, updatedPlayer.group, updatedPlayer.nickname))
+            if (!configManager.addListPlayer(playerUUID, false,
+                    updatedPlayer.sharedCategory, updatedPlayer.sharedGroup, updatedPlayer.sharedNickname))
             {
-                configManager.editListPlayer(playerUUID, false, updatedPlayer.serverType, updatedPlayer.group, updatedPlayer.nickname);
+                configManager.editListPlayer(playerUUID, false,
+                        updatedPlayer.sharedCategory, updatedPlayer.sharedGroup, updatedPlayer.sharedNickname);
             }
         });
     }

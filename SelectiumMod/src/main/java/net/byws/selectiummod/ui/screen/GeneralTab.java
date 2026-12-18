@@ -116,10 +116,10 @@ public final class GeneralTab implements Tab
 //        nicknamesButton.setPosition(left + halfWidth + 2, top + 24);
 
         discordLabel.setPosition(left, top + 122);
-        tokenBox.setSize((int)(contentWidth / 1.2), 20);
+        tokenBox.setSize((int)(contentWidth / 1.4), 20);
         tokenBox.setPosition(left, top + 140);
-        discordLinkButton.setSize(contentWidth - (int)(contentWidth / 1.2), 20);
-        discordLinkButton.setPosition(left + (int)(contentWidth / 1.2), top + 140);
+        discordLinkButton.setSize(contentWidth - (int)(contentWidth / 1.4), 20);
+        discordLinkButton.setPosition(left + (int)(contentWidth / 1.4), top + 140);
     }
 
     private void updateState()

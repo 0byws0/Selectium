@@ -98,7 +98,7 @@ public class ConfigManager
         return (playerData == null) ? null : new ConfigJsonObj.PlayerData(playerData);
     }
 
-    public int getKills(boolean clientSide) { return (clientSide) ? config.clientKills : config.serverKills; }
+    public int getKills(boolean personal) { return (personal) ? config.personalKills : config.sharedKills; }
 
     public boolean getEnableGroupInfo() { return config.enableGroupInfo; }
 
@@ -133,9 +133,9 @@ public class ConfigManager
                 requiresSave = true;
             }
 
-            if (player != null && player.nickname.isEmpty())
+            if (player != null && player.personalNickname.isEmpty())
             {
-                player.nickname = playerName;
+                player.personalNickname = playerName;
                 requiresSave = true;
             }
         }
@@ -143,14 +143,16 @@ public class ConfigManager
         flush();
     }
 
-    public boolean addListPlayer(UUID playerUUID, boolean clientSide, ConfigJsonObj.Category type, String group, String nickname)
+    public boolean addListPlayer(UUID playerUUID, boolean personal, ConfigJsonObj.Category type, String group, String nickname)
     {
         if (type == null) type = ConfigJsonObj.Category.ALLY;
         if (group == null) group = "";
         if (nickname == null) nickname = "";
 
-        if (playerUUID != null && config.playerList.putIfAbsent(playerUUID,
-                new ConfigJsonObj.PlayerData((clientSide) ? type : null, (clientSide) ? null : type, group, nickname)) == null)
+        if (playerUUID != null && config.playerList.putIfAbsent(playerUUID, new ConfigJsonObj.PlayerData(
+                (personal) ? type : null, (personal) ? null : type, 
+                (personal) ? group : "", (personal) ? "" : group, 
+                (personal) ? nickname : "", (personal) ? "" : nickname)) == null)
         {
             requiresSave = true;
             return true;
@@ -159,60 +161,70 @@ public class ConfigManager
         return false;
     }
 
-    public boolean editListPlayer(String playerName, boolean clientSide, ConfigJsonObj.Category type, String group, String nickname)
+    public boolean editListPlayer(String playerName, boolean personal, ConfigJsonObj.Category type, String group, String nickname)
     {
-        return editListPlayer(config.playerNameList.get(playerName), clientSide, type, group, nickname);
+        return editListPlayer(config.playerNameList.get(playerName), personal, type, group, nickname);
     }
 
-    public boolean editListPlayer(UUID playerUUID, boolean clientSide, ConfigJsonObj.Category type, String group, String nickname)
+    public boolean editListPlayer(UUID playerUUID, boolean personal, ConfigJsonObj.Category type, String group, String nickname)
     {
         ConfigJsonObj.PlayerData player = config.playerList.get(playerUUID);
         if (player == null) return false;
 
         if (type != null)
         {
-            if (clientSide) player.clientType = type;
-            else player.serverType = type;
+            if (personal) player.personalCategory = type;
+            else player.sharedCategory = type;
         }
-        if (group != null) player.group = group;
-        if (nickname != null) player.nickname = nickname;
+        if (group != null)
+        {
+            if (personal) player.personalGroup = group;
+            else player.sharedGroup = group;
+        }
+        if (nickname != null)
+        {
+            if (personal) player.personalNickname = nickname;
+            else player.sharedNickname = nickname;
+        }
         requiresSave = true;
 
         return true;
     }
 
-    public boolean removeListPlayer(String playerName, boolean clientSide) { return removeListPlayer(config.playerNameList.get(playerName), clientSide); }
+    public boolean removeListPlayer(String playerName, boolean personal) { return removeListPlayer(config.playerNameList.get(playerName), personal); }
 
-    public boolean removeListPlayer(UUID playerUUID, boolean clientSide)
+    public boolean removeListPlayer(UUID playerUUID, boolean personal)
     {
         ConfigJsonObj.PlayerData player = config.playerList.get(playerUUID);
         if (player == null) return false;
 
-        if (clientSide)
+        if (personal)
         {
-            requiresSave = (player.clientType != null);
-            player.clientType = null;
+            player.personalCategory = null;
+            player.personalGroup = "";
+            player.personalNickname = "";
         }
         else
         {
-            requiresSave = (player.serverType != null);
-            player.serverType = null;
+            player.sharedCategory = null;
+            player.sharedGroup = "";
+            player.sharedNickname = "";
         }
 
-        if (player.clientType == null && player.serverType == null)
+        if (player.personalCategory == null && player.sharedCategory == null)
         {
             config.playerList.remove(playerUUID);
             config.playerNameList.values().remove(playerUUID);
-            requiresSave = true;
         }
+        requiresSave = true;
 
         return true;
     }
 
-    public void setKills(int kills, boolean clientSide)
+    public void setKills(int kills, boolean personal)
     {
-        if (clientSide) config.clientKills = kills;
-        else config.serverKills = kills;
+        if (personal) config.personalKills = kills;
+        else config.sharedKills = kills;
         requiresSave = true;
     }
 

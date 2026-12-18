@@ -79,9 +79,9 @@ public final class PlayersTab implements Tab
                 .withStyle(ChatFormatting.GRAY), font);
         for (ConfigJsonObj.Category cat : ConfigJsonObj.Category.values())
         {
-            categoryButtons.put(cat, Button.builder(Component.literal(cat.name()).withStyle(cat.CLIENT_COLOR_FORMAT), b ->
+            categoryButtons.put(cat, Button.builder(Component.literal(cat.name()).withStyle(cat.PERSONAL_COLOR_FORMAT), b ->
             {
-                selectedPlayerEntry.data.clientType = cat;
+                selectedPlayerEntry.data.personalCategory = cat;
                 savePlayer();
                 updateDisplay();
             }).build());
@@ -91,8 +91,8 @@ public final class PlayersTab implements Tab
         this.groupBox.setHint(Component.translatable("gui.selectium-mod.players.group", "").withStyle(ChatFormatting.GRAY));
         this.groupBox.setResponder(value ->
         {
-            if (selectedPlayerEntry.data.group == null && value.isEmpty()) return;
-            selectedPlayerEntry.data.group = value;
+            if (selectedPlayerEntry.data.personalGroup == null && value.isEmpty()) return;
+            selectedPlayerEntry.data.personalGroup = value;
             savePlayer();
             updateDisplay();
         });
@@ -101,8 +101,8 @@ public final class PlayersTab implements Tab
         this.nicknameBox.setHint(Component.translatable("gui.selectium-mod.players.nickname", "").withStyle(ChatFormatting.GRAY));
         this.nicknameBox.setResponder(value ->
         {
-            if (selectedPlayerEntry.data.nickname == null && value.isEmpty()) return;
-            selectedPlayerEntry.data.nickname = value;
+            if (selectedPlayerEntry.data.personalNickname == null && value.isEmpty()) return;
+            selectedPlayerEntry.data.personalNickname = value;
             savePlayer();
             updateDisplay();
         });
@@ -203,19 +203,25 @@ public final class PlayersTab implements Tab
         playerUUIDLabel.setMessage(Component.translatable("gui.selectium-mod.players.uuid", (selectedPlayerEntry.uuid == null) ?
                         "" : selectedPlayerEntry.uuid).withStyle(ChatFormatting.WHITE));
 
-        categoryButtons.forEach((cat, b) -> { b.active = (cat != selectedPlayerEntry.data.clientType); });
+        categoryButtons.forEach((cat, b) -> { b.active = (cat != selectedPlayerEntry.data.personalCategory); });
 
-        if (!groupBox.getValue().equals(selectedPlayerEntry.data.group)) groupBox.setValue((selectedPlayerEntry.data.group == null) ? "" : selectedPlayerEntry.data.group);
-        if (!nicknameBox.getValue().equals(selectedPlayerEntry.data.nickname)) nicknameBox.setValue((selectedPlayerEntry.data.nickname == null) ? "" : selectedPlayerEntry.data.nickname);
+        if (!groupBox.getValue().equals(selectedPlayerEntry.data.personalGroup)) 
+        {
+            groupBox.setValue((selectedPlayerEntry.data.personalGroup == null) ? "" : selectedPlayerEntry.data.personalGroup);
+        }
+        if (!nicknameBox.getValue().equals(selectedPlayerEntry.data.personalNickname)) 
+        {
+            nicknameBox.setValue((selectedPlayerEntry.data.personalNickname == null) ? "" : selectedPlayerEntry.data.personalNickname);
+        }
 
-        categoryLabel.setMessage(Component.translatable("gui.selectium-mod.players.category", (selectedPlayerEntry.data.serverType == null) ?
+        categoryLabel.setMessage(Component.translatable("gui.selectium-mod.players.category", (selectedPlayerEntry.data.sharedCategory == null) ?
                         Component.literal( "").withStyle(ChatFormatting.WHITE) :
-                        Component.literal(selectedPlayerEntry.data.serverType.name()).withStyle(selectedPlayerEntry.data.serverType.SERVER_COLOR_FORMAT))
+                        Component.literal(selectedPlayerEntry.data.sharedCategory.name()).withStyle(selectedPlayerEntry.data.sharedCategory.SHARED_COLOR_FORMAT))
                 .withStyle(ChatFormatting.WHITE));
         groupLabel.setMessage(Component.translatable("gui.selectium-mod.players.group",
-                (selectedPlayerEntry.data.group == null) ? "" : selectedPlayerEntry.data.group).withStyle(ChatFormatting.WHITE));
+                (selectedPlayerEntry.data.sharedGroup == null) ? "" : selectedPlayerEntry.data.sharedGroup).withStyle(ChatFormatting.WHITE));
         nicknameLabel.setMessage(Component.translatable("gui.selectium-mod.players.nickname",
-                (selectedPlayerEntry.data.nickname == null) ? "" : selectedPlayerEntry.data.nickname).withStyle(ChatFormatting.WHITE));
+                (selectedPlayerEntry.data.sharedNickname == null) ? "" : selectedPlayerEntry.data.sharedNickname).withStyle(ChatFormatting.WHITE));
     }
 
     private void savePlayer()
@@ -223,20 +229,20 @@ public final class PlayersTab implements Tab
         ConfigManager configManager = ConfigManager.getInstance();
 
         if (selectedPlayerEntry.uuid != null && !configManager.editListPlayer(selectedPlayerEntry.uuid, true,
-                selectedPlayerEntry.data.clientType, selectedPlayerEntry.data.group, selectedPlayerEntry.data.nickname))
+                selectedPlayerEntry.data.personalCategory, selectedPlayerEntry.data.personalGroup, selectedPlayerEntry.data.personalNickname))
         {
-            if (selectedPlayerEntry.data.clientType == null) selectedPlayerEntry.data.clientType = ConfigJsonObj.Category.ALLY;
-            if (selectedPlayerEntry.data.group == null) selectedPlayerEntry.data.group = "";
-            if (selectedPlayerEntry.data.nickname == null) selectedPlayerEntry.data.nickname = "";
+            if (selectedPlayerEntry.data.personalCategory == null) selectedPlayerEntry.data.personalCategory = ConfigJsonObj.Category.ALLY;
+            if (selectedPlayerEntry.data.personalGroup == null) selectedPlayerEntry.data.personalGroup = "";
+            if (selectedPlayerEntry.data.personalNickname == null) selectedPlayerEntry.data.personalNickname = "";
 
             configManager.addListPlayer(selectedPlayerEntry.uuid, true,
-                    selectedPlayerEntry.data.clientType, selectedPlayerEntry.data.group, selectedPlayerEntry.data.nickname);
+                    selectedPlayerEntry.data.personalCategory, selectedPlayerEntry.data.personalGroup, selectedPlayerEntry.data.personalNickname);
         }
     }
 
     private void deletePlayer()
     {
-        if (selectedPlayerEntry.uuid == null || selectedPlayerEntry.data.clientType == null) return;
+        if (selectedPlayerEntry.uuid == null || selectedPlayerEntry.data.personalCategory == null) return;
 
         Minecraft minecraft = Minecraft.getInstance();
         Screen parent = minecraft.screen;
@@ -342,7 +348,8 @@ public final class PlayersTab implements Tab
                 this.label = new StringWidget(Component.empty(), font);
                 this.name = name;
                 this.uuid = uuid;
-                this.data = (playerData == null) ? new ConfigJsonObj.PlayerData(null, null, null, null) : playerData;
+                this.data = (playerData != null) ? playerData :
+                        new ConfigJsonObj.PlayerData(null, null, null, null, null, null);
                 updateLabel();
             }
 

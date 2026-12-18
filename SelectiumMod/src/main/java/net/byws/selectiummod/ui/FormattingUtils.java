@@ -45,16 +45,17 @@ public class FormattingUtils
 
         MutableComponent updatedName = Component.empty().withStyle(playerData.getDominantColor());
 
-        if (configManager.getEnableGroupInfo() && !playerData.group.isEmpty())
+        if (configManager.getEnableGroupInfo() && !playerData.getDominantGroup().isEmpty())
         {
-            updatedName.append("[" + playerData.group + "] ");
+            updatedName.append("[" + playerData.getDominantGroup() + "] ");
         }
 
         updatedName.append(modifiedOriginal);
 
-        if (configManager.getEnableNicknameInfo() && !playerName.equals(playerData.nickname) && !playerData.nickname.isEmpty())
+        if (configManager.getEnableNicknameInfo() &&
+                !playerName.equals(playerData.getDominantNickname()) && !playerData.getDominantNickname().isEmpty())
         {
-            updatedName.append(" (" + playerData.nickname + ")");
+            updatedName.append(" (" + playerData.getDominantNickname() + ")");
         }
 
         return updatedName;
