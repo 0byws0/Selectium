@@ -209,13 +209,6 @@ public class ConfigManager
         return true;
     }
 
-    public void clearList(boolean clientSide)
-    {
-        getPlayerList().keySet().forEach(playerUUID -> removeListPlayer(playerUUID, clientSide));
-        config.playerNameList.clear();
-        requiresSave = true;
-    }
-
     public void setKills(int kills, boolean clientSide)
     {
         if (clientSide) config.clientKills = kills;

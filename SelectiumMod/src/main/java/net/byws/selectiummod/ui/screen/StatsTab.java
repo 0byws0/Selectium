@@ -14,15 +14,20 @@ import net.byws.selectiummod.config.ConfigManager;
 public final class StatsTab implements Tab
 {
     private final StringWidget personalKillsLabel, sharedKillsLabel;
+    private final StringWidget personalKillsValue, sharedKillsValue;
 
     public StatsTab(Font font)
     {
         ConfigManager configManager = ConfigManager.getInstance();
 
-        this.personalKillsLabel = new StringWidget(Component.translatable("gui.selectium-mod.stats.personalKills",
-                configManager.getKills(true)).withStyle(ChatFormatting.RED), font);
-        this.sharedKillsLabel = new StringWidget(Component.translatable("gui.selectium-mod.stats.sharedKills",
-                configManager.getKills(false)).withStyle(ChatFormatting.DARK_RED), font);
+        this.personalKillsLabel = new StringWidget(Component.translatable("gui.selectium-mod.stats.personalKills")
+                .withStyle(ChatFormatting.RED), font);
+        this.personalKillsValue = new StringWidget(Component.literal(String.valueOf(configManager.getKills(true)))
+                .withStyle(ChatFormatting.RED), font);
+        this.sharedKillsLabel = new StringWidget(Component.translatable("gui.selectium-mod.stats.sharedKills")
+                .withStyle(ChatFormatting.DARK_RED), font);
+        this.sharedKillsValue = new StringWidget(Component.literal(String.valueOf(configManager.getKills(false)))
+                .withStyle(ChatFormatting.DARK_RED), font);
     }
 
     @Override
@@ -35,7 +40,17 @@ public final class StatsTab implements Tab
     public void visitChildren(Consumer<AbstractWidget> childrenConsumer)
     {
         childrenConsumer.accept(personalKillsLabel);
+        childrenConsumer.accept(personalKillsValue);
         childrenConsumer.accept(sharedKillsLabel);
+        childrenConsumer.accept(sharedKillsValue);
+    }
+
+    private void layoutRow(StringWidget label, StringWidget value, int left, int y, int width)
+    {
+        int valueX = left + width - value.getWidth();
+        label.setMaxWidth(Math.max(1, valueX - left - 8), StringWidget.TextOverflow.SCROLLING);
+        label.setPosition(left, y);
+        value.setPosition(valueX, y);
     }
 
     @Override
@@ -45,10 +60,7 @@ public final class StatsTab implements Tab
         int left = screenRectangle.left() + (screenRectangle.width() - contentWidth) / 2;
         int top = screenRectangle.top();
 
-        personalKillsLabel.setMaxWidth(contentWidth);
-        personalKillsLabel.setPosition(left, top + 8);
-
-        sharedKillsLabel.setMaxWidth(contentWidth);
-        sharedKillsLabel.setPosition(left, top + 30);
+        layoutRow(personalKillsLabel, personalKillsValue, left, top + 8, contentWidth);
+        layoutRow(sharedKillsLabel, sharedKillsValue, left, top + 30, contentWidth);
     }
 }

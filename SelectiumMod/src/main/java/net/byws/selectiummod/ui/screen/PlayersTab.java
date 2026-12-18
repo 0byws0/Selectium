@@ -9,7 +9,11 @@ import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.components.tabs.Tab;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
+import net.minecraft.client.gui.screens.ConfirmScreen;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.*;
 import java.util.function.Consumer;
@@ -35,15 +39,15 @@ public final class PlayersTab implements Tab
     {
         this.selectedPlayerEntry = null;
         this.query = "";
+        this.playerList = new PlayerList(Minecraft.getInstance(), font);
         this.searchBox = new EditBox(font, 0, 0, Component.translatable("gui.selectium-mod.players.search"));
         this.searchBox.setMaxLength(64);
         this.searchBox.setHint(Component.translatable("gui.selectium-mod.players.search").withStyle(ChatFormatting.GRAY));
         this.searchBox.setResponder(value ->
         {
             query = value.toLowerCase(Locale.ROOT);
-            updateState();
+            playerList.refresh();
         });
-        this.playerList = new PlayerList(Minecraft.getInstance(), font);
 
         this.playerNameLabel = new StringWidget(Component.empty(), font);
         this.playerUUIDLabel = new StringWidget(Component.empty(), font);
@@ -57,6 +61,8 @@ public final class PlayersTab implements Tab
                 try
                 {
                     selectedPlayerEntry.uuid = UUID.fromString(value);
+                    savePlayer();
+                    playerList.refresh();
                 }
                 catch (IllegalArgumentException e)
                 {
@@ -67,7 +73,6 @@ public final class PlayersTab implements Tab
             {
                 selectedPlayerEntry.uuid = null;
             }
-            updateState();
         });
 
         this.personalLabel = new StringWidget(Component.translatable("gui.selectium-mod.players.personal")
@@ -77,7 +82,8 @@ public final class PlayersTab implements Tab
             categoryButtons.put(cat, Button.builder(Component.literal(cat.name()).withStyle(cat.CLIENT_COLOR_FORMAT), b ->
             {
                 selectedPlayerEntry.data.clientType = cat;
-                updateState();
+                savePlayer();
+                updateDisplay();
             }).build());
         }
         this.groupBox = new EditBox(font, 0, 0, Component.translatable("gui.selectium-mod.players.group", ""));
@@ -85,16 +91,20 @@ public final class PlayersTab implements Tab
         this.groupBox.setHint(Component.translatable("gui.selectium-mod.players.group", "").withStyle(ChatFormatting.GRAY));
         this.groupBox.setResponder(value ->
         {
+            if (selectedPlayerEntry.data.group == null && value.isEmpty()) return;
             selectedPlayerEntry.data.group = value;
-            updateState();
+            savePlayer();
+            updateDisplay();
         });
         this.nicknameBox = new EditBox(font, 0, 0, Component.translatable("gui.selectium-mod.players.nickname", ""));
         this.nicknameBox.setMaxLength(64);
         this.nicknameBox.setHint(Component.translatable("gui.selectium-mod.players.nickname", "").withStyle(ChatFormatting.GRAY));
         this.nicknameBox.setResponder(value ->
         {
+            if (selectedPlayerEntry.data.nickname == null && value.isEmpty()) return;
             selectedPlayerEntry.data.nickname = value;
-            updateState();
+            savePlayer();
+            updateDisplay();
         });
 
         this.sharedLabel = new StringWidget(Component.translatable("gui.selectium-mod.players.shared")
@@ -104,7 +114,8 @@ public final class PlayersTab implements Tab
         this.nicknameLabel = new StringWidget(Component.empty(), font);
 
         //this.removeButton = Button.builder(text("remove_personal"), button -> this.setCategory(null)).build();
-        updateState();
+        playerList.refresh();
+        updateDisplay();
     }
 
     @Override
@@ -139,89 +150,112 @@ public final class PlayersTab implements Tab
         int left = area.left() + (area.width() - contentWidth) / 2;
         int top = area.top();
 
-        int rosterWidth = Math.clamp((int)(contentWidth / 2.5), 80, 170); //(contentWidth - 20) * 36 / 100
-        int detailsLeft = left + rosterWidth + 12;
-        int detailsWidth = Math.max(0, contentWidth - rosterWidth - 12);
+        int listWidth = Math.clamp((int)(contentWidth / 2.5), 80, 170);
         int listHeight = Math.max(0, area.height() - 34);
+        int entryDetailsLeft = left + listWidth + 12;
+        int entryDetailsWidth = Math.max(0, contentWidth - listWidth - 12);
+        int categoryWidth = Math.max(0, (entryDetailsWidth - 4 * (categoryButtons.size() - 1)) / categoryButtons.size());
+        int labelWidth = Math.max(1, entryDetailsWidth - 10);
 
-        searchBox.setSize(rosterWidth, 18);
+        searchBox.setSize(listWidth, 18);
         searchBox.setPosition(left, top);
-        playerList.updateSizeAndPosition(rosterWidth, listHeight, left, top + 22);
+        playerList.updateSizeAndPosition(listWidth, listHeight, left, top + 22);
 
-        playerNameLabel.setMaxWidth(detailsWidth, StringWidget.TextOverflow.SCROLLING);
-        playerNameLabel.setPosition(detailsLeft + 10, top);
-        playerUUIDLabel.setMaxWidth(detailsWidth + 10, StringWidget.TextOverflow.SCROLLING);
-        playerUUIDLabel.setPosition(detailsLeft + 10, top + 12);
-        uuidBox.setSize(detailsWidth, 18);
-        uuidBox.setPosition(detailsLeft, top + 2);
+        playerNameLabel.setMaxWidth(labelWidth, StringWidget.TextOverflow.SCROLLING);
+        playerNameLabel.setPosition(entryDetailsLeft + 10, top);
+        playerUUIDLabel.setMaxWidth(labelWidth, StringWidget.TextOverflow.SCROLLING);
+        playerUUIDLabel.setPosition(entryDetailsLeft + 10, top + 12);
+        uuidBox.setSize(entryDetailsWidth, 18);
+        uuidBox.setPosition(entryDetailsLeft, top + 2);
 
-        int categoryWidth = Math.max(0, (detailsWidth - 4 * (categoryButtons.size() - 1)) / categoryButtons.size());
-
-        personalLabel.setMaxWidth(detailsWidth);
-        personalLabel.setPosition(detailsLeft, top + 26);
+        personalLabel.setMaxWidth(labelWidth);
+        personalLabel.setPosition(entryDetailsLeft, top + 26);
         categoryButtons.forEach((cat, b) ->
         {
             b.setSize(categoryWidth, 18);
-            b.setPosition(detailsLeft + cat.ordinal() * (categoryWidth + 4), top + 38);
+            b.setPosition(entryDetailsLeft + cat.ordinal() * (categoryWidth + 4), top + 38);
         });
-        groupBox.setSize(detailsWidth, 18);
-        groupBox.setPosition(detailsLeft, top + 60);
-        nicknameBox.setSize(detailsWidth, 18);
-        nicknameBox.setPosition(detailsLeft, top + 82);
+        groupBox.setSize(labelWidth, 18);
+        groupBox.setPosition(entryDetailsLeft, top + 60);
+        nicknameBox.setSize(labelWidth, 18);
+        nicknameBox.setPosition(entryDetailsLeft, top + 82);
 
-        sharedLabel.setMaxWidth(detailsWidth);
-        sharedLabel.setPosition(detailsLeft, top + 106);
-        categoryLabel.setPosition(detailsLeft + 10, top + 120);
-        groupLabel.setPosition(detailsLeft + 10, top + 134);
-        nicknameLabel.setPosition(detailsLeft + 10, top + 148);
+        sharedLabel.setMaxWidth(labelWidth);
+        sharedLabel.setPosition(entryDetailsLeft, top + 106);
+        categoryLabel.setMaxWidth(labelWidth, StringWidget.TextOverflow.SCROLLING);
+        categoryLabel.setPosition(entryDetailsLeft + 10, top + 120);
+        groupLabel.setMaxWidth(labelWidth, StringWidget.TextOverflow.SCROLLING);
+        groupLabel.setPosition(entryDetailsLeft + 10, top + 134);
+        nicknameLabel.setMaxWidth(labelWidth, StringWidget.TextOverflow.SCROLLING);
+        nicknameLabel.setPosition(entryDetailsLeft + 10, top + 148);
     }
 
-    private void updateState()
+    private void updateDisplay()
     {
-        ConfigManager configManager = ConfigManager.getInstance();
+        selectedPlayerEntry.updateLabel();
+        playerList.setSelected(selectedPlayerEntry);
 
-        if (selectedPlayerEntry != null && selectedPlayerEntry.uuid != null)
-        {
-            playerNameLabel.visible = true;
-            playerUUIDLabel.visible = true;
-            uuidBox.visible = false;
-
-            if (!configManager.editListPlayer(selectedPlayerEntry.uuid, true,
-                    selectedPlayerEntry.data.clientType, selectedPlayerEntry.data.group, selectedPlayerEntry.data.nickname) &&
-                    selectedPlayerEntry.data.clientType != null)
-            {
-                configManager.addListPlayer(selectedPlayerEntry.uuid, true,
-                        selectedPlayerEntry.data.clientType, selectedPlayerEntry.data.group, selectedPlayerEntry.data.nickname);
-            }
-        }
-        else
-        {
-            playerNameLabel.visible = false;
-            playerUUIDLabel.visible = false;
-            uuidBox.visible = true;
-        }
-
-        playerList.refresh();
-
+        playerNameLabel.visible = (selectedPlayerEntry.uuid != null);
+        playerUUIDLabel.visible = (selectedPlayerEntry.uuid != null);
+        uuidBox.visible = (selectedPlayerEntry.uuid == null);
         playerNameLabel.setMessage(Component.translatable("gui.selectium-mod.players.username", selectedPlayerEntry.name)
                 .withStyle(ChatFormatting.WHITE));
         playerUUIDLabel.setMessage(Component.translatable("gui.selectium-mod.players.uuid", (selectedPlayerEntry.uuid == null) ?
-                        "" : selectedPlayerEntry.uuid)
-                .withStyle(ChatFormatting.WHITE));
+                        "" : selectedPlayerEntry.uuid).withStyle(ChatFormatting.WHITE));
 
         categoryButtons.forEach((cat, b) -> { b.active = (cat != selectedPlayerEntry.data.clientType); });
 
-        if (!groupBox.getValue().equals(selectedPlayerEntry.data.group)) groupBox.setValue(selectedPlayerEntry.data.group);
-        if (!nicknameBox.getValue().equals(selectedPlayerEntry.data.nickname)) nicknameBox.setValue(selectedPlayerEntry.data.nickname);
+        if (!groupBox.getValue().equals(selectedPlayerEntry.data.group)) groupBox.setValue((selectedPlayerEntry.data.group == null) ? "" : selectedPlayerEntry.data.group);
+        if (!nicknameBox.getValue().equals(selectedPlayerEntry.data.nickname)) nicknameBox.setValue((selectedPlayerEntry.data.nickname == null) ? "" : selectedPlayerEntry.data.nickname);
 
         categoryLabel.setMessage(Component.translatable("gui.selectium-mod.players.category", (selectedPlayerEntry.data.serverType == null) ?
                         Component.literal( "").withStyle(ChatFormatting.WHITE) :
                         Component.literal(selectedPlayerEntry.data.serverType.name()).withStyle(selectedPlayerEntry.data.serverType.SERVER_COLOR_FORMAT))
                 .withStyle(ChatFormatting.WHITE));
-        groupLabel.setMessage(Component.translatable("gui.selectium-mod.players.group", selectedPlayerEntry.data.group)
-                .withStyle(ChatFormatting.WHITE));
-        nicknameLabel.setMessage(Component.translatable("gui.selectium-mod.players.nickname", selectedPlayerEntry.data.nickname)
-                .withStyle(ChatFormatting.WHITE));
+        groupLabel.setMessage(Component.translatable("gui.selectium-mod.players.group",
+                (selectedPlayerEntry.data.group == null) ? "" : selectedPlayerEntry.data.group).withStyle(ChatFormatting.WHITE));
+        nicknameLabel.setMessage(Component.translatable("gui.selectium-mod.players.nickname",
+                (selectedPlayerEntry.data.nickname == null) ? "" : selectedPlayerEntry.data.nickname).withStyle(ChatFormatting.WHITE));
+    }
+
+    private void savePlayer()
+    {
+        ConfigManager configManager = ConfigManager.getInstance();
+
+        if (selectedPlayerEntry.uuid != null && !configManager.editListPlayer(selectedPlayerEntry.uuid, true,
+                selectedPlayerEntry.data.clientType, selectedPlayerEntry.data.group, selectedPlayerEntry.data.nickname))
+        {
+            if (selectedPlayerEntry.data.clientType == null) selectedPlayerEntry.data.clientType = ConfigJsonObj.Category.ALLY;
+            if (selectedPlayerEntry.data.group == null) selectedPlayerEntry.data.group = "";
+            if (selectedPlayerEntry.data.nickname == null) selectedPlayerEntry.data.nickname = "";
+
+            configManager.addListPlayer(selectedPlayerEntry.uuid, true,
+                    selectedPlayerEntry.data.clientType, selectedPlayerEntry.data.group, selectedPlayerEntry.data.nickname);
+        }
+    }
+
+    private void deletePlayer()
+    {
+        if (selectedPlayerEntry.uuid == null || selectedPlayerEntry.data.clientType == null) return;
+
+        Minecraft minecraft = Minecraft.getInstance();
+        Screen parent = minecraft.screen;
+
+        minecraft.setScreen(new ConfirmScreen(confirmed ->
+        {
+            if (confirmed)
+            {
+                ConfigManager.getInstance().removeListPlayer(selectedPlayerEntry.uuid, true);
+                selectedPlayerEntry = null;
+                playerList.refresh();
+            }
+            minecraft.setScreen(parent);
+        },
+                Component.translatable("gui.selectium-mod.players.removeTitle").withStyle(ChatFormatting.BOLD),
+                Component.translatable("gui.selectium-mod.players.removeDescription", selectedPlayerEntry.label.getMessage().getString()),
+                Component.translatable("gui.selectium-mod.players.remove"),
+                Component.translatable("gui.cancel")
+        ));
     }
 
     private class PlayerList extends ContainerObjectSelectionList<PlayerList.PlayerEntry>
@@ -239,10 +273,12 @@ public final class PlayersTab implements Tab
             ConfigManager configManager = ConfigManager.getInstance();
 
             clearEntries();
-
             PlayerEntry newPlayerEntry = new PlayerEntry();
-            if (selectedPlayerEntry == null) selectedPlayerEntry = newPlayerEntry;
-            if (selectedPlayerEntry.uuid == null) setSelected(newPlayerEntry);
+            if (selectedPlayerEntry == null || selectedPlayerEntry.uuid == null)
+            {
+                selectedPlayerEntry = newPlayerEntry;
+                updateDisplay();
+            }
             addEntry(newPlayerEntry);
 
             var players = configManager.getPlayerList();
@@ -261,17 +297,33 @@ public final class PlayersTab implements Tab
                         PlayerEntry playerEntry = new PlayerEntry(entry.getValue(), uuid, players.get(uuid));
 
                         addEntry(playerEntry);
-                        if (selectedPlayerEntry != null && uuid.equals(selectedPlayerEntry.uuid)) setSelected(playerEntry);
+                        if (selectedPlayerEntry != null && uuid.equals(selectedPlayerEntry.uuid))
+                        {
+                            selectedPlayerEntry = playerEntry;
+                            updateDisplay();
+                        }
                     });
 
             refreshScrollAmount();
         }
 
         @Override
-        public int getRowWidth() { return Math.max(0, width - 30); }
+        public boolean keyPressed(KeyEvent event)
+        {
+            if (event.key() == GLFW.GLFW_KEY_DELETE || event.key() == GLFW.GLFW_KEY_BACKSPACE && getSelected() != null)
+            {
+                deletePlayer();
+                return true;
+            }
+
+            return super.keyPressed(event);
+        }
 
         @Override
         protected boolean entriesCanBeSelected() { return true; }
+
+        @Override
+        public int getRowWidth() { return Math.max(0, width - 30); }
 
         private class PlayerEntry extends ContainerObjectSelectionList.Entry<PlayerEntry>
         {
@@ -282,19 +334,16 @@ public final class PlayersTab implements Tab
 
             private PlayerEntry()
             {
-                this.label = new StringWidget(Component.translatable("gui.selectium-mod.players.addNew").withStyle(ChatFormatting.GRAY), font);
-                this.name = "";
-                this.uuid = null;
-                this.data = new ConfigJsonObj.PlayerData(null, null, "", "");
+                this("", null, null);
             }
 
             private PlayerEntry(String name, UUID uuid, ConfigJsonObj.PlayerData playerData)
             {
-                this.label = new StringWidget(Component.literal(name.isEmpty() ? uuid.toString() : name)
-                        .withStyle((playerData == null) ? ChatFormatting.WHITE : playerData.getDominantColor()), font);
+                this.label = new StringWidget(Component.empty(), font);
                 this.name = name;
                 this.uuid = uuid;
-                this.data = (playerData == null) ? new ConfigJsonObj.PlayerData(null, null, "", "") : playerData;
+                this.data = (playerData == null) ? new ConfigJsonObj.PlayerData(null, null, null, null) : playerData;
+                updateLabel();
             }
 
             @Override
@@ -308,17 +357,23 @@ public final class PlayersTab implements Tab
             @Override
             public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick)
             {
+                if (event.button() != GLFW.GLFW_MOUSE_BUTTON_LEFT) return false;
                 selectedPlayerEntry = this;
-                setSelected(this);
-                updateState();
+                updateDisplay();
                 return true;
             }
 
-            @Override
-            public List<? extends GuiEventListener> children() { return List.of(label); }
+            public void updateLabel()
+            {
+                this.label.setMessage((uuid == null) ? Component.translatable("gui.selectium-mod.players.addNew").withStyle(ChatFormatting.GRAY) :
+                        Component.literal(name.isEmpty() ? uuid.toString() : name).withStyle(data.getDominantColor()));
+            }
 
             @Override
-            public List<? extends NarratableEntry> narratables() { return List.of(label); }
+            public List<? extends GuiEventListener> children() { return Collections.singletonList(label); }
+
+            @Override
+            public List<? extends NarratableEntry> narratables() { return Collections.singletonList(label); }
         }
     }
 }

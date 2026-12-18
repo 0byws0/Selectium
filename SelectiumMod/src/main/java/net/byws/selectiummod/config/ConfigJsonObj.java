@@ -47,8 +47,9 @@ public class ConfigJsonObj
 
         public ChatFormatting getDominantColor()
         {
-            return (clientType != null && !clientType.equals(serverType)) ?
-                    clientType.CLIENT_COLOR_FORMAT : serverType.SERVER_COLOR_FORMAT;
+            if (clientType != null && clientType != serverType) return clientType.CLIENT_COLOR_FORMAT;
+            if (serverType != null) return serverType.SERVER_COLOR_FORMAT;
+            return ChatFormatting.WHITE;
         }
     }
 

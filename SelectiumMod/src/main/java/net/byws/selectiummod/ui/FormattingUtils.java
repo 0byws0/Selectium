@@ -43,7 +43,7 @@ public class FormattingUtils
         resetComponent(modifiedOriginal, playerName);
         if (playerData == null) return modifiedOriginal.withStyle(ChatFormatting.WHITE);
 
-        MutableComponent updatedName =  Component.empty().withStyle(playerData.getDominantColor());
+        MutableComponent updatedName = Component.empty().withStyle(playerData.getDominantColor());
 
         if (configManager.getEnableGroupInfo() && !playerData.group.isEmpty())
         {

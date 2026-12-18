@@ -66,7 +66,8 @@ public final class GeneralTab implements Tab
             else if (discordConnection.isConnected())
             {
                 configManager.setToken(null);
-                configManager.clearList(false);
+                configManager.getPlayerList().keySet().forEach(playerUUID ->
+                        configManager.removeListPlayer(playerUUID, false));
                 discordConnection.disconnect().whenCompleteAsync((ws, ex) ->
                         updateState(), Minecraft.getInstance()::execute);
             }
@@ -97,16 +98,18 @@ public final class GeneralTab implements Tab
     @Override
     public void doLayout(ScreenRectangle screenRectangle)
     {
-        int contentWidth = Math.clamp(screenRectangle.width() - 80, 0, 420);
+        int contentWidth = Math.clamp(screenRectangle.width() - 100, 0, 420);
         int left = screenRectangle.left() + (screenRectangle.width() - contentWidth) / 2;
         int top = screenRectangle.top();
+
+        int halfWidth = Math.max(0, contentWidth / 2 - 2);
 
         settingsLabel.setPosition(left, top);
         visualsButton.setSize(contentWidth, 20);
         visualsButton.setPosition(left, top + 18);
-        groupsButton.setSize(contentWidth  / 2 - 2, 20);
+        groupsButton.setSize(halfWidth, 20);
         groupsButton.setPosition(left, top + 42);
-        nicknamesButton.setSize(contentWidth  / 2 - 2, 20);
+        nicknamesButton.setSize(halfWidth, 20);
         nicknamesButton.setPosition(left, top + 66);
 
 //        nicknamesButton.setSize(halfWidth, 20);

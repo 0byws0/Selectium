@@ -23,9 +23,11 @@
   "gui.selectium-mod.players.category": "Category: %s",
   "gui.selectium-mod.players.group": "Group: %s",
   "gui.selectium-mod.players.nickname": "Nickname: %s",
-  "gui.selectium-mod.players.remove": "Remove personal",
+  "gui.selectium-mod.players.removeTitle": "Remove Player",
+  "gui.selectium-mod.players.removeDescription": "Are you sure you want to remove %s from your personal player list?",
+  "gui.selectium-mod.players.remove": "Remove",
 
   "gui.selectium-mod.stats": "Stats",
-  "gui.selectium-mod.stats.personalKills": "Personal Targets Killed: %s",
-  "gui.selectium-mod.stats.sharedKills": "Shared Targets Killed: %s"
+  "gui.selectium-mod.stats.personalKills": "Personal Targets Killed",
+  "gui.selectium-mod.stats.sharedKills": "Shared Targets Killed"
 }
