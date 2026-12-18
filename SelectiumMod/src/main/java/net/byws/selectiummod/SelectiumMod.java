@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallba
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -13,6 +14,7 @@ import net.byws.selectiummod.ui.Commands;
 import net.byws.selectiummod.config.ConfigManager;
 import net.byws.selectiummod.websocket.DiscordConnection;
 import net.byws.selectiummod.config.KillTracker;
+import net.byws.selectiummod.ui.PlayerHitboxRenderer;
 
 public class SelectiumMod implements ClientModInitializer
 {
@@ -50,5 +52,7 @@ public class SelectiumMod implements ClientModInitializer
 			discordConnection.shutdown();
 			configManager.flush();
 		});
+
+		LevelRenderEvents.END_EXTRACTION.register(PlayerHitboxRenderer::render);
 	}
 }

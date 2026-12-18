@@ -19,7 +19,7 @@ import net.byws.selectiummod.websocket.DiscordConnection;
 public final class GeneralTab implements Tab
 {
     private final StringWidget settingsLabel, discordLabel;
-    private final Button visualsButton, groupsButton, nicknamesButton;
+    private final Button visualsButton, groupsButton, nicknamesButton, hitboxesButton, chatButton;
     private final EditBox tokenBox;
     private final Button discordLinkButton;
 
@@ -32,6 +32,11 @@ public final class GeneralTab implements Tab
 
         this.settingsLabel = new StringWidget(Component.translatable("gui.selectium-mod.general.settings")
                 .withStyle(ChatFormatting.GRAY), font);
+        this.visualsButton = Button.builder(Component.empty(), b ->
+        {
+            configManager.setEnableInfo(!configManager.getEnableInfo());
+            updateState();
+        }).build();
         this.groupsButton = Button.builder(Component.empty(), b ->
         {
             configManager.setEnableGroupInfo(!configManager.getEnableGroupInfo());
@@ -42,9 +47,14 @@ public final class GeneralTab implements Tab
             configManager.setEnableNicknameInfo(!configManager.getEnableNicknameInfo());
             updateState();
         }).build();
-        this.visualsButton = Button.builder(Component.empty(), b ->
+        this.hitboxesButton = Button.builder(Component.empty(), b ->
         {
-            configManager.setEnableInfo(!configManager.getEnableInfo());
+            configManager.setEnableHitboxes(!configManager.getEnableHitboxes());
+            updateState();
+        }).build();
+        this.chatButton = Button.builder(Component.empty(), b ->
+        {
+            configManager.setEnableChat(!configManager.getEnableChat());
             updateState();
         }).build();
 
@@ -90,6 +100,8 @@ public final class GeneralTab implements Tab
         childrenConsumer.accept(visualsButton);
         childrenConsumer.accept(groupsButton);
         childrenConsumer.accept(nicknamesButton);
+        childrenConsumer.accept(hitboxesButton);
+        childrenConsumer.accept(chatButton);
         childrenConsumer.accept(discordLabel);
         childrenConsumer.accept(tokenBox);
         childrenConsumer.accept(discordLinkButton);
@@ -111,9 +123,10 @@ public final class GeneralTab implements Tab
         groupsButton.setPosition(left, top + 42);
         nicknamesButton.setSize(halfWidth, 20);
         nicknamesButton.setPosition(left, top + 66);
-
-//        nicknamesButton.setSize(halfWidth, 20);
-//        nicknamesButton.setPosition(left + halfWidth + 2, top + 24);
+        hitboxesButton.setSize(halfWidth, 20);
+        hitboxesButton.setPosition(left + halfWidth + 2, top + 42);
+        chatButton.setSize(halfWidth, 20);
+        chatButton.setPosition(left + halfWidth + 2, top + 66);
 
         discordLabel.setPosition(left, top + 122);
         tokenBox.setSize((int)(contentWidth / 1.4), 20);
@@ -129,14 +142,20 @@ public final class GeneralTab implements Tab
 
         boolean infoEnabled = configManager.getEnableInfo();
 
+        groupsButton.active = infoEnabled;
+        nicknamesButton.active = infoEnabled;
+        hitboxesButton.active = infoEnabled;
+        chatButton.active = infoEnabled;
         visualsButton.setMessage(Component.translatable("gui.selectium-mod.general.allVisuals", state(infoEnabled))
                 .withStyle(ChatFormatting.WHITE));
         groupsButton.setMessage(Component.translatable("gui.selectium-mod.general.groups", state(configManager.getEnableGroupInfo()))
                 .withStyle(ChatFormatting.WHITE));
         nicknamesButton.setMessage(Component.translatable("gui.selectium-mod.general.nicknames", state(configManager.getEnableNicknameInfo()))
                 .withStyle(ChatFormatting.WHITE));
-        groupsButton.active = infoEnabled;
-        nicknamesButton.active = infoEnabled;
+        hitboxesButton.setMessage(Component.translatable("gui.selectium-mod.general.hitboxes", state(configManager.getEnableHitboxes()))
+                .withStyle(ChatFormatting.WHITE));
+        chatButton.setMessage(Component.translatable("gui.selectium-mod.general.chat", state(configManager.getEnableChat()))
+                .withStyle(ChatFormatting.WHITE));
 
         discordLinkButton.active = false;
         if (discordConnection.isConnecting())

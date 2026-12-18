@@ -95,7 +95,7 @@ public class DiscordConnection
 //        }
     }
 
-    private static final URI DISCORD_WS_URI = URI.create("ws://127.0.0.1:8000/ws"); //"wss://bywsdomain.xyz/ws"
+    private static final URI DISCORD_WS_URI = URI.create("wss://bywsdomain.xyz/ws"); //"ws://127.0.0.1:8000/ws"
     private static final int MAX_MSG_SIZE = 200000;
     private static final long WS_UPDATE_INTERVAL = TimeUnit.SECONDS.toNanos(45);
     private static final TypeToken UPSERT_FORMAT = new TypeToken<Map<UUID, ConfigJsonObj.PlayerData>>(){};
@@ -142,7 +142,7 @@ public class DiscordConnection
     {
         if (!isDisconnected()) return CompletableFuture.failedFuture(new IllegalStateException("Cannot connect in current state"));
 
-        connUUID = "0422ee86-9842-43dd-8fd7-3665aeb87552"; // Minecraft.getInstance().getUser().getProfileId().toString()
+        connUUID = Minecraft.getInstance().getUser().getProfileId().toString(); // "0422ee86-9842-43dd-8fd7-3665aeb87552"
 
         String token = ConfigManager.getInstance().getToken();
         if (token == null) return CompletableFuture.failedFuture(new IllegalStateException("No discord token"));
@@ -222,11 +222,11 @@ public class DiscordConnection
 
     public void updateWebsocket()
     {
-//        if (!Minecraft.getInstance().getUser().getProfileId().toString().equals(connUUID))
-//        {
-//            disconnect();
-//            connUUID = "";
-//        }
+        if (!Minecraft.getInstance().getUser().getProfileId().toString().equals(connUUID))
+        {
+            disconnect();
+            connUUID = "";
+        }
         if (connUUID.isEmpty()) connect();
 
         if (isConnected())

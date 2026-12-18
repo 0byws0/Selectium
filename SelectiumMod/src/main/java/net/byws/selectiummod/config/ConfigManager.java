@@ -100,11 +100,15 @@ public class ConfigManager
 
     public int getKills(boolean personal) { return (personal) ? config.personalKills : config.sharedKills; }
 
+    public boolean getEnableInfo() { return config.enableInfo; }
+
     public boolean getEnableGroupInfo() { return config.enableGroupInfo; }
 
     public boolean getEnableNicknameInfo() { return config.enableNicknameInfo; }
 
-    public boolean getEnableInfo() { return config.enableInfo; }
+    public boolean getEnableHitboxes() { return config.enableHitboxes; }
+
+    public boolean getEnableChat() { return config.enableChat; }
 
     public String getToken() { return config.tokens.get(Minecraft.getInstance().getUser().getProfileId()); }
 
@@ -228,6 +232,12 @@ public class ConfigManager
         requiresSave = true;
     }
 
+    public void setEnableInfo(boolean enable)
+    {
+        config.enableInfo = enable;
+        requiresSave = true;
+    }
+
     public void setEnableGroupInfo(boolean enable)
     {
         config.enableGroupInfo = enable;
@@ -240,9 +250,15 @@ public class ConfigManager
         requiresSave = true;
     }
 
-    public void setEnableInfo(boolean enable)
+    public void setEnableHitboxes(boolean enable)
     {
-        config.enableInfo = enable;
+        config.enableHitboxes = enable;
+        requiresSave = true;
+    }
+
+    public void setEnableChat(boolean enable)
+    {
+        config.enableChat = enable;
         requiresSave = true;
     }
 

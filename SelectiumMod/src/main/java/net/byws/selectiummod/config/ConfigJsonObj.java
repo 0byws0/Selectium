@@ -74,9 +74,11 @@ public class ConfigJsonObj
     public int personalKills = 0;
     @SerializedName(value = "sharedKills", alternate = {"serverKills"})
     public int sharedKills = 0;
+    public boolean enableInfo = true;
     public boolean enableGroupInfo = true;
     public boolean enableNicknameInfo = true;
-    public boolean enableInfo = true;
+    public boolean enableHitboxes = true;
+    public boolean enableChat = true;
 
     public void migrateData()
     {

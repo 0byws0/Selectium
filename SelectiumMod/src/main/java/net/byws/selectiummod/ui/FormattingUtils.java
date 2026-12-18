@@ -1,10 +1,10 @@
 package net.byws.selectiummod.ui;
 
-import net.byws.selectiummod.config.ConfigJsonObj;
-import net.byws.selectiummod.config.ConfigManager;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+
+import net.byws.selectiummod.config.ConfigManager;
 
 public class FormattingUtils
 {
@@ -38,7 +38,7 @@ public class FormattingUtils
         ConfigManager configManager = ConfigManager.getInstance();
         if (!configManager.getEnableInfo()) return original;
 
-        ConfigJsonObj.PlayerData playerData = configManager.getPlayerData(playerName);
+        var playerData = configManager.getPlayerData(playerName);
         MutableComponent modifiedOriginal = (original == null) ? Component.literal(playerName) : original.copy();
         resetComponent(modifiedOriginal, playerName);
         if (playerData == null) return modifiedOriginal.withStyle(ChatFormatting.WHITE);

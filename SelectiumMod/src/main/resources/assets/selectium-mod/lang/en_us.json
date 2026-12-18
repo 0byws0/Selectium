@@ -6,6 +6,8 @@
   "gui.selectium-mod.general.allVisuals": "All Visuals: %s",
   "gui.selectium-mod.general.groups": "Groups: %s",
   "gui.selectium-mod.general.nicknames": "Nicknames: %s",
+  "gui.selectium-mod.general.hitboxes": "Hitboxes: %s",
+  "gui.selectium-mod.general.chat": "Chat: %s",
   "gui.selectium-mod.general.discord": "Discord",
   "gui.selectium-mod.general.tokenInput": "Account Link Token:",
   "gui.selectium-mod.general.discordConnecting":  "Connecting...",
