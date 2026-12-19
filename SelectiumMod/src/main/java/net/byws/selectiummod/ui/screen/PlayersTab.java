@@ -258,7 +258,7 @@ public final class PlayersTab implements Tab
             minecraft.setScreen(parent);
         },
                 Component.translatable("gui.selectium-mod.players.removeTitle").withStyle(ChatFormatting.BOLD),
-                Component.translatable("gui.selectium-mod.players.removeDescription", selectedPlayerEntry.label.getMessage().getString()),
+                Component.translatable("gui.selectium-mod.players.removeDescription", selectedPlayerEntry.label.getMessage()),
                 Component.translatable("gui.selectium-mod.players.remove"),
                 Component.translatable("gui.cancel")
         ));

@@ -137,7 +137,7 @@ public class ConfigManager
                 requiresSave = true;
             }
 
-            if (player != null && player.personalNickname.isEmpty())
+            if (player != null && player.personalNickname.isEmpty() && player.sharedNickname.isEmpty())
             {
                 player.personalNickname = playerName;
                 requiresSave = true;

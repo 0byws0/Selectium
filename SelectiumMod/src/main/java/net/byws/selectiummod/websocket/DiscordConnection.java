@@ -90,7 +90,29 @@ public class DiscordConnection
         }
     }
 
-    private static final URI DISCORD_WS_URI = URI.create("ws://127.0.0.1:8000/ws"); // "wss://bywsdomain.xyz/ws"
+    public enum Actions
+    {
+        UPDATE("update_player_data"),
+        CHAT("chat_msg");
+
+        public final String reqName;
+
+        Actions(String reqName)
+        {
+            this.reqName = reqName;
+        }
+
+        public Object convert(Object payload)
+        {
+            return switch (this)
+            {
+                case UPDATE -> Map.of("kills", KillTracker.getInstance().sharedKills());
+                case CHAT -> String.valueOf(payload);
+            };
+        }
+    }
+
+    private static final URI DISCORD_WS_URI = URI.create("wss://bywsdomain.xyz/ws"); // "ws://127.0.0.1:8000/ws"
     private static final int MAX_MSG_SIZE = 200000;
     private static final long MSG_ACK_TIMEOUT = TimeUnit.SECONDS.toNanos(5);
     private static final long WS_UPDATE_INTERVAL = TimeUnit.SECONDS.toNanos(45);
@@ -139,7 +161,7 @@ public class DiscordConnection
     {
         if (!isDisconnected()) return CompletableFuture.failedFuture(new IllegalStateException("Cannot connect in current state"));
 
-        connUUID = "0422ee86-9842-43dd-8fd7-3665aeb87552"; // Minecraft.getInstance().getUser().getProfileId().toString()
+        connUUID = Minecraft.getInstance().getUser().getProfileId().toString(); // "0422ee86-9842-43dd-8fd7-3665aeb87552"
 
         String token = ConfigManager.getInstance().getToken();
         if (token == null) return CompletableFuture.failedFuture(new IllegalStateException("No discord token"));
@@ -179,7 +201,7 @@ public class DiscordConnection
     {
         if (isConnected())
         {
-            pushData("update_player_data", Map.of("kills", KillTracker.getInstance().sharedKills()));
+            pushData(Actions.UPDATE, null);
             try
             {
                 activeSession.sendTextChain.copy().orTimeout(1, TimeUnit.SECONDS).join();
@@ -193,22 +215,20 @@ public class DiscordConnection
         httpClient.shutdown();
     }
 
-    private void pushData(String action, Object payload)
+    public void pushData(Actions action, Object payload)
     {
         if (!isConnected()) return;
 
         UUID id = UUID.randomUUID();
         String message = gson.toJson(Map.of(
                 "id", id,
-                "action", action,
-                "payload", payload
+                "action", action.reqName,
+                "payload", action.convert(payload)
         ));
 
         pendingMessages.put(id, new AbstractMap.SimpleEntry<>(message, System.nanoTime()));
         activeSession.queueSendText(message);
     }
-
-    public void chatMessage(String message) { pushData("chat_message", message); }
 
     public void updateWebsocket()
     {
@@ -216,11 +236,11 @@ public class DiscordConnection
         {
             connect();
         }
-//        else if (!Minecraft.getInstance().getUser().getProfileId().toString().equals(connUUID))
-//        {
-//            disconnect();
-//            connUUID = "";
-//        }
+        else if (!Minecraft.getInstance().getUser().getProfileId().toString().equals(connUUID))
+        {
+            disconnect();
+            connUUID = "";
+        }
 
         if (isConnected())
         {
@@ -235,7 +255,7 @@ public class DiscordConnection
 
             if ((currentNanos - lastPushNanos) > WS_UPDATE_INTERVAL)
             {
-                pushData("update_player_data", Map.of("kills", KillTracker.getInstance().sharedKills()));
+                pushData(Actions.UPDATE, null);
                 lastPushNanos = currentNanos;
             }
         }
@@ -301,7 +321,7 @@ public class DiscordConnection
                 case "update_list_players" -> handleListUpsert(message, true);
                 case "add_list_player", "edit_list_player" -> handleListUpsert(message, false);
                 case "remove_list_player" -> handleListRemove(message);
-                case "chat_message" ->
+                case "chat_msg" ->
                 {
                     Minecraft.getInstance().gui.getChat()
                             .addClientSystemMessage(FormattingUtils.chatMessage(message.get("payload").getAsString()));

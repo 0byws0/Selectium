@@ -38,7 +38,7 @@ public class Commands
 
         if (discordConnection.isConnected())
         {
-            discordConnection.chatMessage(msg);
+            discordConnection.pushData(DiscordConnection.Actions.CHAT, msg);
         }
         else
         {
