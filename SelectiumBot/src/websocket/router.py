@@ -33,6 +33,18 @@ async def websocket_endpoint(websocket: WebSocket, conn_uuid = Depends(verify_he
         while True:
             received_data = await websocket.receive_json()
 
+            if "id" not in received_data: # legacy
+                player_data = (await database.get_player(DatabaseManager.Fields.UUID, conn_uuid))[0]
+
+                match received_data["action"]:
+                    case "update_player_data":
+                        await database.update_player(DatabaseManager.Fields.UUID, conn_uuid,
+                                                     **{DatabaseManager.Fields.KILLS.value: (player_data.vanquishes or 0) + received_data["payload"]["kills"]})
+                    case "chat_msg":
+                        await conn_manager.broadcast(ConnectionManager.Actions.CHAT, f"<{player_data.mc_name}> {received_data['payload']}")
+
+                continue
+
             if received_data["id"] not in message_ids:
                 player_data = (await database.get_player(DatabaseManager.Fields.UUID, conn_uuid))[0]
 
@@ -40,8 +52,8 @@ async def websocket_endpoint(websocket: WebSocket, conn_uuid = Depends(verify_he
                     case "update_player_data":
                         await database.update_player(DatabaseManager.Fields.UUID, conn_uuid,
                                                      **{DatabaseManager.Fields.KILLS.value:(player_data.vanquishes or 0) + received_data["payload"]["kills"]})
-                    case "chat_message":
-                        await conn_manager.broadcast(ConnectionManager.Actions.CHAT, f"{player_data.mc_name}: {received_data['payload']}")
+                    case "chat_msg":
+                        await conn_manager.broadcast(ConnectionManager.Actions.CHAT, f"<{player_data.mc_name}> {received_data['payload']}")
 
                 message_ids.add(received_data["id"])
             await conn_manager.broadcast(ConnectionManager.Actions.ACKNOWLEDGE_MSG, received_data["id"], conn_uuid)

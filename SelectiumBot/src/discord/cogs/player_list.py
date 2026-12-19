@@ -62,8 +62,8 @@ class PlayerList(commands.Cog):
         try:
             player_data = await Player.create(player_uuid, player_username, category)
             if await self.bot.db.insert_player(player_data):
-                await interaction.followup.send(f"Player `{player_data.mc_name}` added")
                 await self.bot.conn_manager.broadcast(ConnectionManager.Actions.LIST_ADD, player_data)
+                await interaction.followup.send(f"Player `{player_data.mc_name}` added")
             else:
                 await interaction.followup.send(f"Player `{player_data.mc_name}` already in database")
         except ValueError:
@@ -86,8 +86,11 @@ class PlayerList(commands.Cog):
 
         if upd_params:
             if player_data_list := await self.bot.db.update_player(field, field_input, **upd_params):
-                await interaction.followup.send(f"Player(s) {' '.join([f'`{player_data.mc_name}`' for player_data in player_data_list])} updated")
+                if token is not None:
+                    for player_data in player_data_list: await self.bot.conn_manager.disconnect(player_data.mc_uuid)
                 if any(f is not None for f in (alt, clan, category)): await self.bot.conn_manager.broadcast(ConnectionManager.Actions.LIST_EDIT, player_data_list)
+
+                await interaction.followup.send(f"Player(s) {' '.join([f'`{player_data.mc_name}`' for player_data in player_data_list])} updated")
             else:
                 await interaction.followup.send(f"{field.name.capitalize()} `{field_input}` not found in database")
         else:
@@ -111,8 +114,10 @@ class PlayerList(commands.Cog):
         await interaction.response.defer()
 
         if player_data_list := await self.bot.db.remove_player(field, field_input):
-            await interaction.followup.send(f"Player(s) {' '.join([f'`{player_data.mc_name}`' for player_data in player_data_list])} removed")
+            for player_data in player_data_list: await self.bot.conn_manager.disconnect(player_data.mc_uuid)
             await self.bot.conn_manager.broadcast(ConnectionManager.Actions.LIST_REMOVE, player_data_list)
+
+            await interaction.followup.send(f"Player(s) {' '.join([f'`{player_data.mc_name}`' for player_data in player_data_list])} removed")
         else:
             await interaction.followup.send(f"{field.name.capitalize()} `{field_input}` not found in database")
 

@@ -9,7 +9,7 @@ class ConnectionManager:
         LIST_ADD = "add_list_player"
         LIST_EDIT = "edit_list_player"
         LIST_REMOVE = "remove_list_player"
-        CHAT = "chat_message"
+        CHAT = "chat_msg"
 
         def convert(self, payload_data):
             if payload_data is None: return None

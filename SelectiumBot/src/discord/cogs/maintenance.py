@@ -14,7 +14,7 @@ class Maintenance(commands.Cog):
     def cog_unload(self):
         self.update.cancel()
 
-    @tasks.loop(minutes=1)
+    @tasks.loop(minutes=30)
     async def update(self):
         try:
             await self.bot.db.backup(datetime.now().strftime("%Y-%m-%d"))
