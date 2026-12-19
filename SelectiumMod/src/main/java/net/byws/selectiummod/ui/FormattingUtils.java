@@ -18,19 +18,23 @@ public class FormattingUtils
         for (Component sibling : component.getSiblings()) resetComponent(sibling, targetText);
     }
 
-    public static Component chatHeader(ChatFormatting color, MutableComponent title)
+    public static Component chatHeader(String title) { return chatHeader(Component.literal(title).withStyle(ChatFormatting.YELLOW)); }
+
+    public static Component chatHeader(MutableComponent title)
     {
         return Component.literal("━━━ ")
                 .withStyle(ChatFormatting.GRAY)
-                .append(title.withStyle(color, ChatFormatting.BOLD))
+                .append(title.withStyle(ChatFormatting.BOLD))
                 .append(Component.literal(" ━━━").withStyle(ChatFormatting.GRAY));
     }
 
-    public static Component chatMessage(ChatFormatting color, MutableComponent message)
+    public static Component chatMessage(String message) { return chatMessage(Component.literal(message).withStyle(ChatFormatting.WHITE)); }
+
+    public static Component chatMessage(MutableComponent message)
     {
         return Component.literal("[Selectium] ")
                 .withStyle(ChatFormatting.YELLOW)
-                .append(message.withStyle(color));
+                .append(message);
     }
 
     public static Component getConfiguredName(Component original, String playerName)

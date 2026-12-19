@@ -29,7 +29,7 @@ public final class PlayerHitboxRenderer
             Gizmos.cuboid(player.getBoundingBox().move(player.getPosition(partialTick).subtract(player.position())),
                     GizmoStyle.stroke(0xFF000000 | ((playerData == null) ?
                                     ChatFormatting.WHITE.getColor() : playerData.getDominantColor().getColor()),
-                            (client.crosshairPickEntity == player) ? 8.0F : 1.0F));
+                            (client.crosshairPickEntity == player) ? 10.0F : 1.0F));
         }
     }
 }

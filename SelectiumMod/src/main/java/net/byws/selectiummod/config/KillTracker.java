@@ -93,7 +93,7 @@ public final class KillTracker
 
     private static KillTracker instance;
 
-    private int serverSideKills;
+    private int sharedKills;
 
     public static void init()
     {
@@ -107,14 +107,16 @@ public final class KillTracker
         return instance;
     }
 
-    public int takeServerSideKills()
+    public int sharedKills()
     {
-        int tempKills = serverSideKills;
-        serverSideKills = 0;
+        ConfigManager configManager = ConfigManager.getInstance();
+
+        int tempKills = sharedKills;
+        sharedKills = 0;
+        configManager.setKills(configManager.getKills(false) + tempKills, false);
+
         return tempKills;
     }
-
-    public void updateServerSideKills(int kills) { serverSideKills += kills; }
 
     public void update(String message)
     {
@@ -140,7 +142,7 @@ public final class KillTracker
             {
                 configManager.setKills(configManager.getKills(true) + 1, true);
             }
-            if (ConfigJsonObj.Category.TARGET.equals(player.sharedCategory)) ++serverSideKills;
+            if (ConfigJsonObj.Category.TARGET.equals(player.sharedCategory)) ++sharedKills;
 
             break;
         }

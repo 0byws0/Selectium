@@ -1,4 +1,6 @@
 {
+  "commands.selectium-mod.sendChatMessage.failed": "Not connected to Discord",
+
   "gui.selectium-mod.general": "General",
   "gui.selectium-mod.general.on": "On",
   "gui.selectium-mod.general.off": "Off",

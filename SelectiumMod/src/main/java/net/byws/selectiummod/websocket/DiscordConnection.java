@@ -1,5 +1,6 @@
 package net.byws.selectiummod.websocket;
 
+import net.byws.selectiummod.ui.FormattingUtils;
 import net.minecraft.client.Minecraft;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
@@ -10,9 +11,7 @@ import org.slf4j.Logger;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.WebSocket;
-import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.TimeUnit;
@@ -27,15 +26,15 @@ public class DiscordConnection
     {
         private WebSocket socket;
         private CompletableFuture<Void> opened, closed;
-        private final RateLimiter rateLimiter = RateLimiter.create(10);
+        private final RateLimiter rateLimiter = RateLimiter.create(25);
         private final StringBuilder messageBuffer = new StringBuilder();
-        // private CompletableFuture<WebSocket> sendTextChain;
+        private CompletableFuture<WebSocket> sendTextChain;
 
         private WebSocketSession()
         {
             this.opened = new CompletableFuture<>();
             this.closed = null;
-            // this.sendTextChain = CompletableFuture.completedFuture(null);
+            this.sendTextChain = CompletableFuture.completedFuture(null);
         }
 
         @Override
@@ -84,22 +83,19 @@ public class DiscordConnection
             return null;
         }
 
-//        public void queueSendText(String message)
-//        {
-//            if (socket != null)
-//            {
-//                sendTextChain = sendTextChain.handle((ws, err) -> null)
-//                        .thenCompose(ignored -> socket.sendText(message, true));
-//            }
-//
-//        }
+        private void queueSendText(String message)
+        {
+            sendTextChain = sendTextChain.handle((ws, err) -> null)
+                    .thenCompose(ignored -> socket.sendText(message, true));
+        }
     }
 
-    private static final URI DISCORD_WS_URI = URI.create("wss://bywsdomain.xyz/ws"); //"ws://127.0.0.1:8000/ws"
+    private static final URI DISCORD_WS_URI = URI.create("ws://127.0.0.1:8000/ws"); // "wss://bywsdomain.xyz/ws"
     private static final int MAX_MSG_SIZE = 200000;
+    private static final long MSG_ACK_TIMEOUT = TimeUnit.SECONDS.toNanos(5);
     private static final long WS_UPDATE_INTERVAL = TimeUnit.SECONDS.toNanos(45);
-    private static final TypeToken UPSERT_FORMAT = new TypeToken<Map<UUID, ConfigJsonObj.PlayerData>>(){};
-    private static final TypeToken REMOVE_FORMAT = new TypeToken<Set<UUID>>(){};
+    private static final TypeToken<Map<UUID, ConfigJsonObj.PlayerData>> UPSERT_FORMAT = new TypeToken<>(){};
+    private static final TypeToken<Set<UUID>> REMOVE_FORMAT = new TypeToken<>(){};
 
     private static DiscordConnection instance;
     private final Logger logger;
@@ -108,6 +104,7 @@ public class DiscordConnection
     private final HttpClient httpClient = HttpClient.newHttpClient();
     private WebSocketSession activeSession;
     private String connUUID;
+    private final Map<UUID, Map.Entry<String, Long>> pendingMessages = new HashMap<>();
     private long lastPushNanos;
 
     private DiscordConnection(Logger modLogger, Gson gson)
@@ -142,7 +139,7 @@ public class DiscordConnection
     {
         if (!isDisconnected()) return CompletableFuture.failedFuture(new IllegalStateException("Cannot connect in current state"));
 
-        connUUID = Minecraft.getInstance().getUser().getProfileId().toString(); // "0422ee86-9842-43dd-8fd7-3665aeb87552"
+        connUUID = "0422ee86-9842-43dd-8fd7-3665aeb87552"; // Minecraft.getInstance().getUser().getProfileId().toString()
 
         String token = ConfigManager.getInstance().getToken();
         if (token == null) return CompletableFuture.failedFuture(new IllegalStateException("No discord token"));
@@ -154,7 +151,7 @@ public class DiscordConnection
                 .header("uuid", connUUID)
                 .header("token", token)
                 .buildAsync(DISCORD_WS_URI, session)
-                .whenCompleteAsync((webSocket, error) ->
+                .whenCompleteAsync((ws, error) ->
                 {
                     if (error != null) handleFailure(session, error);
                 }, Minecraft.getInstance()::execute);
@@ -170,7 +167,7 @@ public class DiscordConnection
         session.closed = new CompletableFuture<>();
         session.socket
                 .sendClose(WebSocket.NORMAL_CLOSURE, "Normal closure")
-                .whenCompleteAsync((webSocket, error) ->
+                .whenCompleteAsync((ws, error) ->
                 {
                     if (error != null) handleFailure(session, error);
                 }, Minecraft.getInstance()::execute);
@@ -180,62 +177,65 @@ public class DiscordConnection
 
     public void shutdown()
     {
-        pushData(true);
-        if (activeSession != null && activeSession.socket != null) activeSession.socket.abort();
-        httpClient.shutdown();
-    }
-
-    private void pushData(boolean force)
-    {
-        if (!isConnected()) return;
-
-        ConfigManager configManager = ConfigManager.getInstance();
-        int killCount = KillTracker.getInstance().takeServerSideKills();
-
-        var networkFuture = activeSession.socket.sendText(
-                gson.toJson(Map.of(
-                        "action", "update_player_data",
-                        "payload", Map.of("kills", killCount)
-                )), true);
-
-        if (force)
+        if (isConnected())
         {
+            pushData("update_player_data", Map.of("kills", KillTracker.getInstance().sharedKills()));
             try
             {
-                networkFuture.orTimeout(1, TimeUnit.SECONDS).join();
-                configManager.setKills(configManager.getKills(false) + killCount, false);
+                activeSession.sendTextChain.copy().orTimeout(1, TimeUnit.SECONDS).join();
             }
             catch (Exception e)
             {
                 logger.error("Failed to send pending WebSocket data: {}", e.getMessage());
             }
         }
-        else
-        {
-            networkFuture.whenCompleteAsync((webSocket, error) ->
-            {
-                if (error != null) KillTracker.getInstance().updateServerSideKills(killCount);
-                else configManager.setKills(configManager.getKills(false) + killCount, false);
-            }, Minecraft.getInstance()::execute);
-        }
+        if (activeSession != null && activeSession.socket != null) activeSession.socket.abort();
+        httpClient.shutdown();
     }
+
+    private void pushData(String action, Object payload)
+    {
+        if (!isConnected()) return;
+
+        UUID id = UUID.randomUUID();
+        String message = gson.toJson(Map.of(
+                "id", id,
+                "action", action,
+                "payload", payload
+        ));
+
+        pendingMessages.put(id, new AbstractMap.SimpleEntry<>(message, System.nanoTime()));
+        activeSession.queueSendText(message);
+    }
+
+    public void chatMessage(String message) { pushData("chat_message", message); }
 
     public void updateWebsocket()
     {
-        if (!Minecraft.getInstance().getUser().getProfileId().toString().equals(connUUID))
+        if (connUUID.isEmpty())
         {
-            disconnect();
-            connUUID = "";
+            connect();
         }
-        if (connUUID.isEmpty()) connect();
+//        else if (!Minecraft.getInstance().getUser().getProfileId().toString().equals(connUUID))
+//        {
+//            disconnect();
+//            connUUID = "";
+//        }
 
         if (isConnected())
         {
             long currentNanos = System.nanoTime();
 
+            pendingMessages.values().forEach(msg ->
+            {
+                if (currentNanos - msg.getValue() < MSG_ACK_TIMEOUT) return;
+                activeSession.queueSendText(msg.getKey());
+                msg.setValue(currentNanos);
+            });
+
             if ((currentNanos - lastPushNanos) > WS_UPDATE_INTERVAL)
             {
-                pushData(false);
+                pushData("update_player_data", Map.of("kills", KillTracker.getInstance().sharedKills()));
                 lastPushNanos = currentNanos;
             }
         }
@@ -258,9 +258,12 @@ public class DiscordConnection
         if (activeSession != session) return;
 
         activeSession = null;
+        if (session.closed == null) connUUID = "";
 
         if (!session.opened.isDone()) session.opened.completeExceptionally(new IllegalStateException("WebSocket closed before opening: " + reason));
         if (session.closed != null) session.closed.complete(null);
+
+        pendingMessages.clear();
 
         logger.info("Discord WebSocket closed ({}): {}", statusCode, reason);
     }
@@ -279,6 +282,8 @@ public class DiscordConnection
         session.opened.completeExceptionally(error);
         if (session.closed != null) session.closed.completeExceptionally(error);
 
+        pendingMessages.clear();
+
         logger.error("Discord WebSocket failed: {}", error.getMessage());
     }
 
@@ -292,9 +297,15 @@ public class DiscordConnection
 
             switch (message.get("action").getAsString())
             {
+                case "ack" -> pendingMessages.remove(UUID.fromString(message.get("payload").getAsString()));
                 case "update_list_players" -> handleListUpsert(message, true);
                 case "add_list_player", "edit_list_player" -> handleListUpsert(message, false);
                 case "remove_list_player" -> handleListRemove(message);
+                case "chat_message" ->
+                {
+                    Minecraft.getInstance().gui.getChat()
+                            .addClientSystemMessage(FormattingUtils.chatMessage(message.get("payload").getAsString()));
+                }
             }
         }
         catch (Exception e)
@@ -305,13 +316,12 @@ public class DiscordConnection
 
     private void handleListUpsert(JsonObject message, boolean removeMissing)
     {
-        Map<UUID, ConfigJsonObj.PlayerData> serverPlayerList = gson.fromJson(message.get("payload"), UPSERT_FORMAT.getType());
+        Map<UUID, ConfigJsonObj.PlayerData> serverPlayerList = gson.fromJson(message.get("payload"), UPSERT_FORMAT);
         ConfigManager configManager = ConfigManager.getInstance();
-        var clientPlayerList = configManager.getPlayerList();
 
         if (removeMissing)
         {
-            for (var playerEntry : clientPlayerList.entrySet())
+            for (var playerEntry : configManager.getPlayerList().entrySet())
             {
                 UUID playerUUID = playerEntry.getKey();
                 if (!serverPlayerList.containsKey(playerUUID)) configManager.removeListPlayer(playerUUID, false);
@@ -331,7 +341,7 @@ public class DiscordConnection
 
     private void handleListRemove(JsonObject message)
     {
-        Set<UUID> serverPlayerList = gson.fromJson(message.get("payload"), REMOVE_FORMAT.getType());
+        Set<UUID> serverPlayerList = gson.fromJson(message.get("payload"), REMOVE_FORMAT);
         ConfigManager configManager = ConfigManager.getInstance();
 
         serverPlayerList.forEach(playerUUID -> configManager.removeListPlayer(playerUUID, false));
