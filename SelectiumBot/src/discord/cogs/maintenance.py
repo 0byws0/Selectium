@@ -16,7 +16,10 @@ class Maintenance(commands.Cog):
 
     @tasks.loop(minutes=1)
     async def update(self):
-        await self.bot.db.backup(datetime.now().strftime("%Y-%m-%d"))
+        try:
+            await self.bot.db.backup(datetime.now().strftime("%Y-%m-%d"))
+        except Exception:
+            pass
         try:
             guild = self.bot.get_guild(GUILD_ID) or await self.bot.fetch_guild(GUILD_ID)
         except discord.DiscordException:

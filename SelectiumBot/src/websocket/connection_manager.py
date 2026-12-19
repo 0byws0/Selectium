@@ -4,6 +4,7 @@ from uuid import UUID
 
 class ConnectionManager:
     class Actions(Enum): # rework later
+        ACKNOWLEDGE_MSG = "ack"
         LIST_UPDATE = "update_list_players"
         LIST_ADD = "add_list_player"
         LIST_EDIT = "edit_list_player"
@@ -15,23 +16,24 @@ class ConnectionManager:
 
             try:
                 match self:
+                    case self.ACKNOWLEDGE_MSG | self.CHAT:
+                        return str(payload_data)
                     case self.LIST_UPDATE | self.LIST_ADD | self.LIST_EDIT:
                         if not isinstance(payload_data, (list, tuple)): payload_data = [payload_data]
 
                         return {str(player_data.mc_uuid):
-                                    {"shared":True, # old data
-                                     "type":player_data.cat.name, # old data
-                                     "serverType":player_data.cat.name,
-                                     "group":player_data.org,
-                                     "nickname":player_data.alias}
+                                    {"serverType":player_data.cat.name, # legacy
+                                     "group":player_data.org, # legacy
+                                     "nickname":player_data.alias, # legacy
+                                     "sharedCategory": player_data.cat.name,
+                                     "sharedGroup": player_data.org or "",
+                                     "sharedNickname": player_data.alias or ""}
                                 for player_data in payload_data}
                     case self.LIST_REMOVE:
                         if not isinstance(payload_data, (list, tuple)): payload_data = [payload_data]
 
                         return [str(player_data.mc_uuid)
                                 for player_data in payload_data]
-                    case self.CHAT:
-                        return str(payload_data)
             except (ValueError, TypeError, KeyError, AttributeError):
                 return None
 

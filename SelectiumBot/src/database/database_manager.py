@@ -63,7 +63,7 @@ class DatabaseManager:
         self.conn = None
 
     async def connect(self):
-        self.conn = await aiosqlite.connect("data/database.db", timeout=10)
+        self.conn = await aiosqlite.connect("data/database.db", timeout=30)
         # self.conn.row_factory = aiosqlite.Row
         await self.conn.execute("PRAGMA journal_mode=WAL")
         await self.conn.execute("PRAGMA synchronous=NORMAL")
@@ -95,8 +95,8 @@ class DatabaseManager:
         backups = [backup for backup in os.listdir("data") if backup != "database.db"]
         if (new_backup := f"database_{backup_timestamp}.db") in backups: return
 
-        async with aiosqlite.connect("data/database.db") as curr, aiosqlite.connect(f"data/{new_backup}") as dst:
-            await curr.backup(dst)
+        async with aiosqlite.connect(f"data/{new_backup}") as dst:
+            await self.conn.backup(dst)
         backups.append(new_backup)
 
         for backup in sorted(backups, reverse=True)[3:]: os.remove(f"data/{backup}")
