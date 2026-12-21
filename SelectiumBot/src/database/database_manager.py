@@ -63,7 +63,7 @@ class DatabaseManager:
         self.conn = None
 
     async def connect(self):
-        self.conn = await aiosqlite.connect("data/database.db", timeout=30)
+        self.conn = await aiosqlite.connect("data/database.db", timeout=30, isolation_level=None)
         # self.conn.row_factory = aiosqlite.Row
         await self.conn.execute("PRAGMA journal_mode=WAL")
         await self.conn.execute("PRAGMA synchronous=NORMAL")
@@ -85,8 +85,6 @@ class DatabaseManager:
                                 ally_msg_id INTEGER,
                                 neutral_msg_id INTEGER,
                                 target_msg_id INTEGER)""")
-
-        await self.conn.commit()
 
     async def close(self):
         await self.conn.close()
@@ -113,25 +111,23 @@ class DatabaseManager:
 
     async def get_field(self, field: Fields):
         if not isinstance(field, self.Fields): raise TypeError("field is not a valid Fields enum")
-        cur = await self.conn.execute(f"SELECT DISTINCT {field.value} from players "
+        rows = await self.conn.execute_fetchall(f"SELECT DISTINCT {field.value} from players "
                                       f"WHERE {field.value} IS NOT NULL")
-        rows = await cur.fetchall()
         return [field.deconvert(row[0]) for row in rows]
 
     async def get_player(self, field: Fields = None, field_input = None):
         if field is None:
-            cur = await self.conn.execute(f"SELECT * FROM players ORDER BY {self.Fields.UUID.value}")
+            rows = await self.conn.execute_fetchall(f"SELECT * FROM players ORDER BY {self.Fields.UUID.value}")
         else:
             if not isinstance(field, self.Fields): raise TypeError("field is not a valid Fields enum")
 
             field_input = field.convert(field_input)
-            cur = await self.conn.execute(f"SELECT * FROM players "
+            rows = await self.conn.execute_fetchall(f"SELECT * FROM players "
                         f"WHERE {field.value}=:input "
                         f"{field.collation()} "
                         f"ORDER BY {self.Fields.UUID.value}",
                         {"input": field_input})
 
-        rows = await cur.fetchall()
         return [self._row_to_player(row) for row in rows]
 
     async def insert_player(self, player_data: Player):
@@ -147,10 +143,7 @@ class DatabaseManager:
                                        "token_hash":player_data.token_hash,
                                        "vanquishes":player_data.vanquishes})
 
-        inserted = (cur.rowcount != 0)
-        await self.conn.commit()
-
-        return inserted
+        return cur.rowcount != 0
 
     async def update_player(self, field: Fields, field_input, **updates):
         if not isinstance(field, self.Fields): raise TypeError("field is not a valid Fields enum")
@@ -167,29 +160,24 @@ class DatabaseManager:
 
         if not set_clauses: raise TypeError("No parameters provided")
 
-        cur = await self.conn.execute(f"UPDATE players SET "
+        rows = await self.conn.execute_fetchall(f"UPDATE players SET "
                     f"{', '.join(set_clauses)} "
                     f"WHERE {field.value}=:input "
                     f"{field.collation()} "
                     f"RETURNING *",
                     payload)
 
-        rows = await cur.fetchall()
-        await self.conn.commit()
         return [self._row_to_player(row) for row in rows]
 
     async def remove_player(self, field: Fields, field_input):
         if not isinstance(field, self.Fields): raise TypeError("field is not a valid Fields enum")
 
         field_input = field.convert(field_input)
-        cur = await self.conn.execute(f"DELETE FROM players "
+        rows = await self.conn.execute_fetchall(f"DELETE FROM players "
                     f"WHERE {field.value}=:input "
                     f"{field.collation()} "
                     f"RETURNING *",
                     {"input":field_input})
-
-        rows = await cur.fetchall()
-        await self.conn.commit()
 
         return [self._row_to_player(row) for row in rows]
 
@@ -218,4 +206,3 @@ class DatabaseManager:
                                  "ally_msg_id": ally_msg_id,
                                  "neutral_msg_id": neutral_msg_id,
                                  "target_msg_id": target_msg_id})
-        await self.conn.commit()
