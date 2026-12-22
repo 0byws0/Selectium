@@ -22,6 +22,7 @@ public class ConfigManager
     private ConfigJsonObj config;
     private boolean requiresSave;
     private final HashMap<String, UUID> onlinePlayers = new HashMap<>();
+    private int pendingSharedKills;
 
     private ConfigManager(Logger modLogger, Gson gson)
     {
@@ -29,6 +30,7 @@ public class ConfigManager
         this.gson = gson;
         this.config = new ConfigJsonObj();
         this.requiresSave = false;
+        this.pendingSharedKills = 0;
     }
 
     public static void init(final Logger modLogger, final Gson gson)
@@ -165,11 +167,6 @@ public class ConfigManager
         return false;
     }
 
-    public boolean editListPlayer(String playerName, boolean personal, ConfigJsonObj.Category type, String group, String nickname)
-    {
-        return editListPlayer(config.playerNameList.get(playerName), personal, type, group, nickname);
-    }
-
     public boolean editListPlayer(UUID playerUUID, boolean personal, ConfigJsonObj.Category type, String group, String nickname)
     {
         ConfigJsonObj.PlayerData player = config.playerList.get(playerUUID);
@@ -194,8 +191,6 @@ public class ConfigManager
 
         return true;
     }
-
-    public boolean removeListPlayer(String playerName, boolean personal) { return removeListPlayer(config.playerNameList.get(playerName), personal); }
 
     public boolean removeListPlayer(UUID playerUUID, boolean personal)
     {
@@ -225,11 +220,28 @@ public class ConfigManager
         return true;
     }
 
-    public void setKills(int kills, boolean personal)
+    public void addKills(int kills, boolean personal)
     {
-        if (personal) config.personalKills = kills;
-        else config.sharedKills = kills;
+        if (personal)
+        {
+            config.personalKills += kills;
+            requiresSave = true;
+        }
+        else
+        {
+            pendingSharedKills += kills;
+        }
+    }
+
+    public int takePendingKills()
+    {
+        int kills = pendingSharedKills;
+        pendingSharedKills = 0;
+
+        config.sharedKills += kills;
         requiresSave = true;
+
+        return kills;
     }
 
     public void setEnableInfo(boolean enable)

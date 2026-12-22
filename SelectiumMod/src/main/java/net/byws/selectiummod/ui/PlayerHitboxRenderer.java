@@ -27,8 +27,7 @@ public final class PlayerHitboxRenderer
             var playerData = configManager.getPlayerData(player.getGameProfile().name());
 
             Gizmos.cuboid(player.getBoundingBox().move(player.getPosition(partialTick).subtract(player.position())),
-                    GizmoStyle.stroke(0xFF000000 | ((playerData == null) ?
-                                    ChatFormatting.WHITE.getColor() : playerData.getDominantColor().getColor()),
+                    GizmoStyle.stroke(0xFF000000 | ((playerData == null) ? ChatFormatting.WHITE.getColor() : playerData.getDominantColor().getColor()),
                             (client.crosshairPickEntity == player) ? 10.0F : 1.0F));
         }
     }

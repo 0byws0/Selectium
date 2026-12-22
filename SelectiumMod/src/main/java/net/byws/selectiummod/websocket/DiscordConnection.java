@@ -18,7 +18,6 @@ import java.util.concurrent.TimeUnit;
 
 import net.byws.selectiummod.config.ConfigManager;
 import net.byws.selectiummod.config.ConfigJsonObj;
-import net.byws.selectiummod.config.KillTracker;
 
 public class DiscordConnection
 {
@@ -106,13 +105,13 @@ public class DiscordConnection
         {
             return switch (this)
             {
-                case UPDATE -> Map.of("kills", KillTracker.getInstance().sharedKills());
+                case UPDATE -> Map.of("kills", ConfigManager.getInstance().takePendingKills());
                 case CHAT -> String.valueOf(payload);
             };
         }
     }
 
-    private static final URI DISCORD_WS_URI = URI.create("wss://bywsdomain.xyz/ws"); // "ws://127.0.0.1:8000/ws"
+    private static final URI DISCORD_WS_URI = URI.create("wss://bywsdomain.xyz/ws");
     private static final int MAX_MSG_SIZE = 200000;
     private static final long MSG_ACK_TIMEOUT = TimeUnit.SECONDS.toNanos(5);
     private static final long WS_UPDATE_INTERVAL = TimeUnit.SECONDS.toNanos(45);
@@ -161,7 +160,7 @@ public class DiscordConnection
     {
         if (!isDisconnected()) return CompletableFuture.failedFuture(new IllegalStateException("Cannot connect in current state"));
 
-        connUUID = Minecraft.getInstance().getUser().getProfileId().toString(); // "0422ee86-9842-43dd-8fd7-3665aeb87552"
+        connUUID = Minecraft.getInstance().getUser().getProfileId().toString();
 
         String token = ConfigManager.getInstance().getToken();
         if (token == null) return CompletableFuture.failedFuture(new IllegalStateException("No discord token"));

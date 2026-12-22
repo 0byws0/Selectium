@@ -157,6 +157,7 @@ public final class GeneralTab implements Tab
         chatButton.setMessage(Component.translatable("gui.selectium-mod.general.chat", state(configManager.getEnableChat()))
                 .withStyle(ChatFormatting.WHITE));
 
+        tokenBox.active = false;
         discordLinkButton.active = false;
         if (discordConnection.isConnecting())
         {
@@ -170,15 +171,16 @@ public final class GeneralTab implements Tab
         }
         else if (discordConnection.isConnected())
         {
+            discordLinkButton.active = true;
             discordLinkButton.setMessage(Component.translatable("gui.selectium-mod.general.discordDisconnect")
                     .withStyle(ChatFormatting.RED));
-            discordLinkButton.active = true;
         }
         else
         {
+            tokenBox.active = true;
+            discordLinkButton.active = true;
             discordLinkButton.setMessage(Component.translatable("gui.selectium-mod.general.discordConnect")
                     .withStyle(ChatFormatting.GREEN));
-            discordLinkButton.active = true;
         }
     }
 
