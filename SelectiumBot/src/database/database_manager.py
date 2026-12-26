@@ -90,14 +90,13 @@ class DatabaseManager:
         await self.conn.close()
 
     async def backup(self, backup_timestamp: str):
-        backups = [backup for backup in os.listdir("data") if backup != "database.db"]
+        backups = [file for file in os.listdir("data") if file.startswith("database_") and file.endswith(".db")]
         if (new_backup := f"database_{backup_timestamp}.db") in backups: return
 
-        async with aiosqlite.connect(f"data/{new_backup}") as dst:
-            await self.conn.backup(dst)
+        async with aiosqlite.connect(f"data/{new_backup}") as dst: await self.conn.backup(dst)
         backups.append(new_backup)
 
-        for backup in sorted(backups, reverse=True)[3:]: os.remove(f"data/{backup}")
+        for file in sorted(backups, reverse=True)[3:]: os.remove(f"data/{file}")
 
     def _row_to_player(self, row) -> Player:
         return Player(self.Fields.UUID.deconvert(row[0]),

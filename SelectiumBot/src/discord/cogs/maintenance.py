@@ -2,7 +2,7 @@ import discord
 from discord.ext import commands, tasks
 from datetime import datetime
 
-from config import GUILD_ID
+from src.config import GUILD_ID
 from src.database.database_manager import DatabaseManager
 
 class Maintenance(commands.Cog):
