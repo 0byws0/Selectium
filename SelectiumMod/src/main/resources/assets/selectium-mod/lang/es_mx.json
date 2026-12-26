@@ -1,5 +1,6 @@
 {
-  "commands.selectium-mod.sendChatMessage.failed": "No estás conectado a Discord",
+  "commands.selectium-mod.sendChatMessage.failed": "El chat está desactivado",
+  "commands.selectium-mod.sendChatMessage.invalid": "No estás conectado a Discord",
 
   "gui.selectium-mod.general": "General",
   "gui.selectium-mod.general.on": "Sí",
@@ -8,7 +9,9 @@
   "gui.selectium-mod.general.allVisuals": "Mostrar todo: %s",
   "gui.selectium-mod.general.groups": "Grupos: %s",
   "gui.selectium-mod.general.nicknames": "Apodos: %s",
+  "gui.selectium-mod.general.autoNicknames": "Apodos automáticos: %s",
   "gui.selectium-mod.general.hitboxes": "Cajas de colisión: %s",
+  "gui.selectium-mod.general.dynamicHitboxes": "Cajas dinámicas: %s",
   "gui.selectium-mod.general.chat": "Chat: %s",
   "gui.selectium-mod.general.discord": "Discord",
   "gui.selectium-mod.general.tokenInput": "Token para vincular la cuenta:",

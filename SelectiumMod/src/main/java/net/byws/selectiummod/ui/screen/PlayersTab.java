@@ -30,7 +30,6 @@ public final class PlayersTab implements Tab
     private final EnumMap<ConfigJsonObj.Category, Button> categoryButtons = new EnumMap<>(ConfigJsonObj.Category.class);
     private final EditBox uuidBox, groupBox, nicknameBox;
     private final StringWidget categoryLabel, groupLabel, nicknameLabel;
-    //private final Button removeButton;
 
     private String query;
     private PlayerList.PlayerEntry selectedPlayerEntry;
@@ -113,7 +112,6 @@ public final class PlayersTab implements Tab
         this.groupLabel = new StringWidget(Component.empty(), font);
         this.nicknameLabel = new StringWidget(Component.empty(), font);
 
-        //this.removeButton = Button.builder(text("remove_personal"), button -> this.setCategory(null)).build();
         playerList.refresh();
         updateDisplay();
     }
@@ -140,7 +138,6 @@ public final class PlayersTab implements Tab
         childrenConsumer.accept(categoryLabel);
         childrenConsumer.accept(groupLabel);
         childrenConsumer.accept(nicknameLabel);
-        // childrenConsumer.accept(removeButton);
     }
 
     @Override
@@ -196,12 +193,12 @@ public final class PlayersTab implements Tab
         playerList.setSelected(selectedPlayerEntry);
 
         playerNameLabel.visible = (selectedPlayerEntry.uuid != null);
-        playerUUIDLabel.visible = (selectedPlayerEntry.uuid != null);
-        uuidBox.visible = (selectedPlayerEntry.uuid == null);
         playerNameLabel.setMessage(Component.translatable("gui.selectium-mod.players.username", selectedPlayerEntry.name)
                 .withStyle(ChatFormatting.WHITE));
+        playerUUIDLabel.visible = (selectedPlayerEntry.uuid != null);
         playerUUIDLabel.setMessage(Component.translatable("gui.selectium-mod.players.uuid", (selectedPlayerEntry.uuid == null) ?
                         "" : selectedPlayerEntry.uuid).withStyle(ChatFormatting.WHITE));
+        uuidBox.visible = (selectedPlayerEntry.uuid == null);
 
         categoryButtons.forEach((cat, b) -> { b.active = (cat != selectedPlayerEntry.data.personalCategory); });
 

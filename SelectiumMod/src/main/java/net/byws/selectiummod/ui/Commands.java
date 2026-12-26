@@ -3,6 +3,7 @@ package net.byws.selectiummod.ui;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
+import net.byws.selectiummod.config.ConfigManager;
 import net.byws.selectiummod.ui.screen.MenuScreen;
 import net.byws.selectiummod.websocket.DiscordConnection;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
@@ -34,16 +35,22 @@ public class Commands
 
     private static int sendChatMessage(CommandContext<FabricClientCommandSource> ctx, String msg)
     {
+        ConfigManager configManager = ConfigManager.getInstance();
         DiscordConnection discordConnection = DiscordConnection.getInstance();
 
-        if (discordConnection.isConnected())
+        if (!discordConnection.isConnected())
         {
-            discordConnection.pushData(DiscordConnection.Actions.CHAT, msg);
+            ctx.getSource().sendFeedback(FormattingUtils.chatMessage(Component.translatable("commands.selectium-mod.sendChatMessage.invalid")
+                    .withStyle(ChatFormatting.RED)));
+        }
+        else if (!configManager.getEnableInfo() || !configManager.getEnableChat())
+        {
+            ctx.getSource().sendFeedback(FormattingUtils.chatMessage(Component.translatable("commands.selectium-mod.sendChatMessage.failed")
+                    .withStyle(ChatFormatting.RED)));
         }
         else
         {
-            ctx.getSource().sendFeedback(FormattingUtils.chatMessage(
-                    Component.translatable("commands.selectium-mod.sendChatMessage.failed").withStyle(ChatFormatting.RED)));
+            discordConnection.pushData(DiscordConnection.Actions.CHAT, msg);
         }
 
         return 1;

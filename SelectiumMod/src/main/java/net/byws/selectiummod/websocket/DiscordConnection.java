@@ -322,8 +322,13 @@ public class DiscordConnection
                 case "remove_list_player" -> handleListRemove(message);
                 case "chat_msg" ->
                 {
-                    Minecraft.getInstance().gui.getChat()
-                            .addClientSystemMessage(FormattingUtils.chatMessage(message.get("payload").getAsString()));
+                    ConfigManager configManager = ConfigManager.getInstance();
+
+                    if (configManager.getEnableInfo() && configManager.getEnableChat())
+                    {
+                        Minecraft.getInstance().gui.getChat()
+                                .addClientSystemMessage(FormattingUtils.chatMessage(message.get("payload").getAsString()));
+                    }
                 }
             }
         }

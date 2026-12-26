@@ -15,7 +15,8 @@ public final class PlayerHitboxRenderer
     {
         Minecraft client = Minecraft.getInstance();
         ConfigManager configManager = ConfigManager.getInstance();
-        if (client.player == null || !configManager.getEnableInfo() || !configManager.getEnableHitboxes()) return;
+
+        if (!configManager.getEnableInfo() || configManager.getHitboxWidth() == 0 || client.player == null) return;
 
         float partialTick = context.deltaTracker().getGameTimeDeltaPartialTick(true);
 
@@ -25,10 +26,13 @@ public final class PlayerHitboxRenderer
                     player.isInvisible() || player.isSpectator() || !player.isAlive()) continue;
 
             var playerData = configManager.getPlayerData(player.getGameProfile().name());
+            var boxColor = 0xFF000000 | ((playerData == null) ?
+                    ChatFormatting.WHITE.getColor() : playerData.getDominantColor().getColor());
+            var boxWidth = configManager.getHitboxWidth() +
+                    ((configManager.getEnableDynamicHitbox() && client.crosshairPickEntity == player) ? 9.0f : 0.0f);
 
             Gizmos.cuboid(player.getBoundingBox().move(player.getPosition(partialTick).subtract(player.position())),
-                    GizmoStyle.stroke(0xFF000000 | ((playerData == null) ? ChatFormatting.WHITE.getColor() : playerData.getDominantColor().getColor()),
-                            (client.crosshairPickEntity == player) ? 10.0F : 1.0F));
+                    GizmoStyle.stroke(boxColor, boxWidth));
         }
     }
 }

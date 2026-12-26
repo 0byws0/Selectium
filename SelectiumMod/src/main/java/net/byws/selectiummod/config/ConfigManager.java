@@ -104,11 +104,15 @@ public class ConfigManager
 
     public boolean getEnableInfo() { return config.enableInfo; }
 
-    public boolean getEnableGroupInfo() { return config.enableGroupInfo; }
+    public boolean getEnableGroup() { return config.enableGroup; }
 
-    public boolean getEnableNicknameInfo() { return config.enableNicknameInfo; }
+    public boolean getEnableNickname() { return config.enableNickname; }
 
-    public boolean getEnableHitboxes() { return config.enableHitboxes; }
+    public boolean getEnableAutoNickname() { return config.enableAutoNickname; }
+
+    public int getHitboxWidth() { return config.hitboxWidth; }
+
+    public boolean getEnableDynamicHitbox() { return config.enableDynamicHitbox; }
 
     public boolean getEnableChat() { return config.enableChat; }
 
@@ -139,7 +143,7 @@ public class ConfigManager
                 requiresSave = true;
             }
 
-            if (player != null && player.personalNickname.isEmpty() && player.sharedNickname.isEmpty())
+            if (config.enableAutoNickname && player != null && player.personalNickname.isEmpty() && player.sharedNickname.isEmpty())
             {
                 player.personalNickname = playerName;
                 requiresSave = true;
@@ -250,21 +254,33 @@ public class ConfigManager
         requiresSave = true;
     }
 
-    public void setEnableGroupInfo(boolean enable)
+    public void setEnableGroup(boolean enable)
     {
-        config.enableGroupInfo = enable;
+        config.enableGroup = enable;
         requiresSave = true;
     }
 
-    public void setEnableNicknameInfo(boolean enable)
+    public void setEnableNickname(boolean enable)
     {
-        config.enableNicknameInfo = enable;
+        config.enableNickname = enable;
         requiresSave = true;
     }
 
-    public void setEnableHitboxes(boolean enable)
+    public void setEnableAutoNickname(boolean enable)
     {
-        config.enableHitboxes = enable;
+        config.enableAutoNickname = enable;
+        requiresSave = true;
+    }
+
+    public void setHitboxWidth(int width)
+    {
+        config.hitboxWidth = width;
+        requiresSave = true;
+    }
+
+    public void setEnableDynamicHitbox(boolean enable)
+    {
+        config.enableDynamicHitbox = enable;
         requiresSave = true;
     }
 

@@ -25,7 +25,7 @@ public class ConfigJsonObj
 
     public static class PlayerData
     {
-        @SerializedName(value = "personalCategory", alternate = {"clientType"})
+        @SerializedName(value = "personalCategory", alternate = {"clientType", "type"})
         public Category personalCategory;
         @SerializedName(value = "sharedCategory", alternate = {"serverType"})
         public Category sharedCategory;
@@ -75,9 +75,13 @@ public class ConfigJsonObj
     @SerializedName(value = "sharedKills", alternate = {"serverKills"})
     public int sharedKills = 0;
     public boolean enableInfo = true;
-    public boolean enableGroupInfo = true;
-    public boolean enableNicknameInfo = true;
-    public boolean enableHitboxes = true;
+    @SerializedName(value = "enableGroup", alternate = {"enableGroupInfo"})
+    public boolean enableGroup = true;
+    @SerializedName(value = "enableNickname", alternate = {"enableNicknameInfo"})
+    public boolean enableNickname = true;
+    public boolean enableAutoNickname = true;
+    public int hitboxWidth = 1;
+    public boolean enableDynamicHitbox = true;
     public boolean enableChat = true;
 
     public void migrateData()

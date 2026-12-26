@@ -3,10 +3,7 @@ package net.byws.selectiummod.ui.screen;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.components.StringWidget;
+import net.minecraft.client.gui.components.*;
 import net.minecraft.client.gui.components.tabs.Tab;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.network.chat.Component;
@@ -19,7 +16,8 @@ import net.byws.selectiummod.websocket.DiscordConnection;
 public final class GeneralTab implements Tab
 {
     private final StringWidget settingsLabel, discordLabel;
-    private final Button visualsButton, groupsButton, nicknamesButton, hitboxesButton, chatButton;
+    private final Button visualsButton, groupsButton, nicknamesButton, autoNicknamesButton, chatButton, dynamicHitboxesButton;
+    private final AbstractSliderButton hitboxesSlider;
     private final EditBox tokenBox;
     private final Button discordLinkButton;
 
@@ -35,27 +33,47 @@ public final class GeneralTab implements Tab
         this.visualsButton = Button.builder(Component.empty(), b ->
         {
             configManager.setEnableInfo(!configManager.getEnableInfo());
-            updateState();
+            updateDisplay();
         }).build();
         this.groupsButton = Button.builder(Component.empty(), b ->
         {
-            configManager.setEnableGroupInfo(!configManager.getEnableGroupInfo());
-            updateState();
+            configManager.setEnableGroup(!configManager.getEnableGroup());
+            updateDisplay();
         }).build();
         this.nicknamesButton = Button.builder(Component.empty(), b ->
         {
-            configManager.setEnableNicknameInfo(!configManager.getEnableNicknameInfo());
-            updateState();
+            configManager.setEnableNickname(!configManager.getEnableNickname());
+            updateDisplay();
         }).build();
-        this.hitboxesButton = Button.builder(Component.empty(), b ->
+        this.autoNicknamesButton = Button.builder(Component.empty(), b ->
         {
-            configManager.setEnableHitboxes(!configManager.getEnableHitboxes());
-            updateState();
+            configManager.setEnableAutoNickname(!configManager.getEnableAutoNickname());
+            updateDisplay();
+        }).build();
+        this.hitboxesSlider = new AbstractSliderButton(0, 0, 0, 0,
+                Component.empty(), configManager.getHitboxWidth() / 10.0)
+        {
+            @Override
+            protected void updateMessage()
+            {
+                updateDisplay();
+            }
+
+            @Override
+            protected void applyValue()
+            {
+                configManager.setHitboxWidth((int)Math.round(value * 10));
+            }
+        };
+        this.dynamicHitboxesButton = Button.builder(Component.empty(), b ->
+        {
+            configManager.setEnableDynamicHitbox(!configManager.getEnableDynamicHitbox());
+            updateDisplay();
         }).build();
         this.chatButton = Button.builder(Component.empty(), b ->
         {
             configManager.setEnableChat(!configManager.getEnableChat());
-            updateState();
+            updateDisplay();
         }).build();
 
         this.token = "";
@@ -71,7 +89,7 @@ public final class GeneralTab implements Tab
             {
                 if (!token.isBlank()) configManager.setToken(token);
                 discordConnection.connect().whenCompleteAsync((ws, ex) ->
-                                updateState(), Minecraft.getInstance()::execute);
+                                updateDisplay(), Minecraft.getInstance()::execute);
             }
             else if (discordConnection.isConnected())
             {
@@ -79,12 +97,12 @@ public final class GeneralTab implements Tab
                 configManager.getPlayerList().keySet().forEach(playerUUID ->
                         configManager.removeListPlayer(playerUUID, false));
                 discordConnection.disconnect().whenCompleteAsync((ws, ex) ->
-                        updateState(), Minecraft.getInstance()::execute);
+                        updateDisplay(), Minecraft.getInstance()::execute);
             }
-            updateState();
+            updateDisplay();
         }).build();
 
-        updateState();
+        updateDisplay();
     }
 
     @Override
@@ -100,7 +118,9 @@ public final class GeneralTab implements Tab
         childrenConsumer.accept(visualsButton);
         childrenConsumer.accept(groupsButton);
         childrenConsumer.accept(nicknamesButton);
-        childrenConsumer.accept(hitboxesButton);
+        childrenConsumer.accept(autoNicknamesButton);
+        childrenConsumer.accept(hitboxesSlider);
+        childrenConsumer.accept(dynamicHitboxesButton);
         childrenConsumer.accept(chatButton);
         childrenConsumer.accept(discordLabel);
         childrenConsumer.accept(tokenBox);
@@ -123,10 +143,14 @@ public final class GeneralTab implements Tab
         groupsButton.setPosition(left, top + 42);
         nicknamesButton.setSize(halfWidth, 20);
         nicknamesButton.setPosition(left, top + 66);
-        hitboxesButton.setSize(halfWidth, 20);
-        hitboxesButton.setPosition(left + halfWidth + 2, top + 42);
+        autoNicknamesButton.setSize(halfWidth, 20);
+        autoNicknamesButton.setPosition(left, top + 90);
+        hitboxesSlider.setSize(halfWidth, 20);
+        hitboxesSlider.setPosition(left + halfWidth + 2, top + 42);
+        dynamicHitboxesButton.setSize(halfWidth, 20);
+        dynamicHitboxesButton.setPosition(left + halfWidth + 2, top + 66);
         chatButton.setSize(halfWidth, 20);
-        chatButton.setPosition(left + halfWidth + 2, top + 66);
+        chatButton.setPosition(left + halfWidth + 2, top + 90);
 
         discordLabel.setPosition(left, top + 122);
         tokenBox.setSize((int)(contentWidth / 1.4), 20);
@@ -135,25 +159,32 @@ public final class GeneralTab implements Tab
         discordLinkButton.setPosition(left + (int)(contentWidth / 1.4), top + 140);
     }
 
-    private void updateState()
+    private void updateDisplay()
     {
         ConfigManager configManager = ConfigManager.getInstance();
         DiscordConnection discordConnection = DiscordConnection.getInstance();
 
         boolean infoEnabled = configManager.getEnableInfo();
+        int hitboxWidth = configManager.getHitboxWidth();
 
-        groupsButton.active = infoEnabled;
-        nicknamesButton.active = infoEnabled;
-        hitboxesButton.active = infoEnabled;
-        chatButton.active = infoEnabled;
         visualsButton.setMessage(Component.translatable("gui.selectium-mod.general.allVisuals", state(infoEnabled))
                 .withStyle(ChatFormatting.WHITE));
-        groupsButton.setMessage(Component.translatable("gui.selectium-mod.general.groups", state(configManager.getEnableGroupInfo()))
+        groupsButton.active = infoEnabled;
+        groupsButton.setMessage(Component.translatable("gui.selectium-mod.general.groups", state(configManager.getEnableGroup()))
                 .withStyle(ChatFormatting.WHITE));
-        nicknamesButton.setMessage(Component.translatable("gui.selectium-mod.general.nicknames", state(configManager.getEnableNicknameInfo()))
+        nicknamesButton.active = infoEnabled;
+        nicknamesButton.setMessage(Component.translatable("gui.selectium-mod.general.nicknames", state(configManager.getEnableNickname()))
                 .withStyle(ChatFormatting.WHITE));
-        hitboxesButton.setMessage(Component.translatable("gui.selectium-mod.general.hitboxes", state(configManager.getEnableHitboxes()))
+        autoNicknamesButton.setMessage(Component.translatable("gui.selectium-mod.general.autoNicknames", state(configManager.getEnableAutoNickname()))
                 .withStyle(ChatFormatting.WHITE));
+        hitboxesSlider.active = infoEnabled;
+        hitboxesSlider.setMessage(Component.translatable("gui.selectium-mod.general.hitboxes", (hitboxWidth == 0) ?
+                        state(false) : Component.literal(hitboxWidth + " px").withStyle(ChatFormatting.GREEN))
+                .withStyle(ChatFormatting.WHITE));
+        dynamicHitboxesButton.active = infoEnabled && hitboxWidth > 0;
+        dynamicHitboxesButton.setMessage(Component.translatable("gui.selectium-mod.general.dynamicHitboxes", state(configManager.getEnableDynamicHitbox()))
+                .withStyle(ChatFormatting.WHITE));
+        chatButton.active = infoEnabled;
         chatButton.setMessage(Component.translatable("gui.selectium-mod.general.chat", state(configManager.getEnableChat()))
                 .withStyle(ChatFormatting.WHITE));
 
