@@ -29,7 +29,7 @@ public class Commands
     private static int openMenu(CommandContext<FabricClientCommandSource> ctx)
     {
         var client = ctx.getSource().getClient().getInstance();
-        client.schedule(() -> client.setScreen(new MenuScreen(client.screen)));
+        client.schedule(() -> client.gui.setScreen(new MenuScreen(client.gui.screen())));
         return 1;
     }
 

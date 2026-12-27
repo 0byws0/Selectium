@@ -7,12 +7,16 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.components.tabs.Tab;
+import net.minecraft.client.gui.layouts.FrameLayout;
+import net.minecraft.client.gui.layouts.Layout;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.network.chat.Component;
 import net.byws.selectiummod.config.ConfigManager;
 
 public final class StatsTab implements Tab
 {
+    private final FrameLayout layout = new FrameLayout();
+
     private final StringWidget personalKillsLabel, sharedKillsLabel;
     private final StringWidget personalKillsValue, sharedKillsValue;
 
@@ -28,13 +32,12 @@ public final class StatsTab implements Tab
                 .withStyle(ChatFormatting.DARK_RED), font);
         this.sharedKillsValue = new StringWidget(Component.literal(String.valueOf(configManager.getKills(false)))
                 .withStyle(ChatFormatting.DARK_RED), font);
+
+        visitChildren(layout::addChild);
     }
 
     @Override
-    public Component getTabTitle() { return Component.translatable("gui.selectium-mod.stats"); }
-
-    @Override
-    public Component getTabExtraNarration() { return getTabTitle(); }
+    public Layout getLayout() { return layout; }
 
     @Override
     public void visitChildren(Consumer<AbstractWidget> childrenConsumer)

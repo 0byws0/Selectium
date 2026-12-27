@@ -1,12 +1,12 @@
 package net.byws.selectiummod.ui.screen;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.tabs.TabManager;
-import net.minecraft.client.gui.components.tabs.TabNavigationBar;
+import net.minecraft.client.gui.components.tabs.MenuTabBar;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 
 public final class MenuScreen extends Screen
@@ -14,7 +14,7 @@ public final class MenuScreen extends Screen
     private final Screen parent;
 
     private TabManager tabManager;
-    private TabNavigationBar tabNavigationBar;
+    private MenuTabBar tabNavigationBar;
     private Button doneButton;
 
     public MenuScreen(Screen parent)
@@ -27,12 +27,11 @@ public final class MenuScreen extends Screen
     protected void init()
     {
         tabManager = new TabManager(this::addRenderableWidget, this::removeWidget, tab -> {}, tab -> {});
-        tabNavigationBar = TabNavigationBar.builder(tabManager, width)
-                .addTabs(new GeneralTab(font))
-                .addTabs(new PlayersTab(font))
-                .addTabs(new StatsTab(font))
+        tabNavigationBar = MenuTabBar.builder(tabManager, width)
+                .addTab(Component.translatable("gui.selectium-mod.general"), new GeneralTab(font))
+                .addTab(Component.translatable("gui.selectium-mod.players"), new PlayersTab(font))
+                .addTab(Component.translatable("gui.selectium-mod.stats"), new StatsTab(font))
                 .build();
-        tabNavigationBar.updateWidth(width);
 
         addRenderableWidget(tabNavigationBar);
         doneButton = addRenderableWidget(Button.builder(Component.translatable("gui.done"),
@@ -50,7 +49,7 @@ public final class MenuScreen extends Screen
         doneButton.setSize(buttonWidth, 20);
         doneButton.setPosition((width - buttonWidth) / 2, height - 28);
 
-        tabNavigationBar.updateWidth(width);
+        tabNavigationBar.arrangeElements(width);
 
         int contentTop = tabNavigationBar.getRectangle().bottom() + 8;
         int contentBottom = Math.max(contentTop, height - 34);
@@ -58,13 +57,13 @@ public final class MenuScreen extends Screen
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick)
+    public void extractRenderState(GuiGraphicsExtractor graphics)
     {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
-        graphics.blit(RenderPipelines.GUI_TEXTURED, FOOTER_SEPARATOR,
+        super.extractRenderState(graphics);
+        graphics.blit(GuiPipeline.TEXTURED, FOOTER_SEPARATOR,
                 0, height - 34, 0.0F, 0.0F, width, 2, 32, 2);
     }
 
     @Override
-    public void onClose() { minecraft.setScreen(parent); }
+    public void onClose() { minecraft.gui.setScreen(parent); }
 }

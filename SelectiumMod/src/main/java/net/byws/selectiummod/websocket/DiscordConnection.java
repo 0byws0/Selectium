@@ -326,7 +326,7 @@ public class DiscordConnection
 
                     if (configManager.getEnableInfo() && configManager.getEnableChat())
                     {
-                        Minecraft.getInstance().gui.getChat()
+                        Minecraft.getInstance().gui.hud.getChat()
                                 .addClientSystemMessage(FormattingUtils.chatMessage(message.get("payload").getAsString()));
                     }
                 }

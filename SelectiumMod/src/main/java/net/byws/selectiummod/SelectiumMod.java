@@ -5,7 +5,7 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -44,6 +44,6 @@ public class SelectiumMod implements ClientModInitializer
 			configManager.flush();
 		});
 
-		LevelRenderEvents.END_EXTRACTION.register(PlayerHitboxRenderer::render);
+		LevelExtractionEvents.END_EXTRACTION.register(PlayerHitboxRenderer::render);
 	}
 }

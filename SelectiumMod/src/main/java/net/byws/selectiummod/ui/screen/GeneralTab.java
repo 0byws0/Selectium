@@ -5,6 +5,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.components.*;
 import net.minecraft.client.gui.components.tabs.Tab;
+import net.minecraft.client.gui.layouts.FrameLayout;
+import net.minecraft.client.gui.layouts.Layout;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.network.chat.Component;
 
@@ -15,6 +17,8 @@ import net.byws.selectiummod.websocket.DiscordConnection;
 
 public final class GeneralTab implements Tab
 {
+    private final FrameLayout layout = new FrameLayout();
+
     private final StringWidget settingsLabel, discordLabel;
     private final Button visualsButton, groupsButton, nicknamesButton, autoNicknamesButton, chatButton, dynamicHitboxesButton;
     private final AbstractSliderButton hitboxesSlider;
@@ -103,13 +107,12 @@ public final class GeneralTab implements Tab
         }).build();
 
         updateDisplay();
+
+        visitChildren(layout::addChild);
     }
 
     @Override
-    public Component getTabTitle() { return Component.translatable("gui.selectium-mod.general"); }
-
-    @Override
-    public Component getTabExtraNarration() { return getTabTitle(); }
+    public Layout getLayout() { return layout; }
 
     @Override
     public void visitChildren(Consumer<AbstractWidget> childrenConsumer)

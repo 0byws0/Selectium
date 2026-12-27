@@ -8,12 +8,14 @@ import net.minecraft.client.gui.components.*;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.components.tabs.Tab;
 import net.minecraft.client.gui.narration.NarratableEntry;
+import net.minecraft.client.gui.layouts.FrameLayout;
+import net.minecraft.client.gui.layouts.Layout;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import java.util.*;
 import java.util.function.Consumer;
@@ -23,6 +25,8 @@ import net.byws.selectiummod.config.ConfigManager;
 
 public final class PlayersTab implements Tab
 {
+    private final FrameLayout layout = new FrameLayout();
+
     private final EditBox searchBox;
     private final PlayerList playerList;
     private final StringWidget personalLabel, sharedLabel;
@@ -114,13 +118,12 @@ public final class PlayersTab implements Tab
 
         playerList.refresh();
         updateDisplay();
+
+        visitChildren(layout::addChild);
     }
 
     @Override
-    public Component getTabTitle() { return Component.translatable("gui.selectium-mod.players"); }
-
-    @Override
-    public Component getTabExtraNarration() { return this.getTabTitle(); }
+    public Layout getLayout() { return layout; }
 
     @Override
     public void visitChildren(Consumer<AbstractWidget> childrenConsumer)
@@ -192,13 +195,13 @@ public final class PlayersTab implements Tab
         selectedPlayerEntry.updateLabel();
         playerList.setSelected(selectedPlayerEntry);
 
-        playerNameLabel.visible = (selectedPlayerEntry.uuid != null);
+        playerNameLabel.setVisible(selectedPlayerEntry.uuid != null);
         playerNameLabel.setMessage(Component.translatable("gui.selectium-mod.players.username", selectedPlayerEntry.name)
                 .withStyle(ChatFormatting.WHITE));
-        playerUUIDLabel.visible = (selectedPlayerEntry.uuid != null);
+        playerUUIDLabel.setVisible(selectedPlayerEntry.uuid != null);
         playerUUIDLabel.setMessage(Component.translatable("gui.selectium-mod.players.uuid", (selectedPlayerEntry.uuid == null) ?
                         "" : selectedPlayerEntry.uuid).withStyle(ChatFormatting.WHITE));
-        uuidBox.visible = (selectedPlayerEntry.uuid == null);
+        uuidBox.setVisible(selectedPlayerEntry.uuid == null);
 
         categoryButtons.forEach((cat, b) -> { b.active = (cat != selectedPlayerEntry.data.personalCategory); });
 
@@ -242,9 +245,9 @@ public final class PlayersTab implements Tab
         if (selectedPlayerEntry.uuid == null || selectedPlayerEntry.data.personalCategory == null) return;
 
         Minecraft minecraft = Minecraft.getInstance();
-        Screen parent = minecraft.screen;
+        Screen parent = minecraft.gui.screen();
 
-        minecraft.setScreen(new ConfirmScreen(confirmed ->
+        minecraft.gui.setScreen(new ConfirmScreen(confirmed ->
         {
             if (confirmed)
             {
@@ -252,7 +255,7 @@ public final class PlayersTab implements Tab
                 selectedPlayerEntry = null;
                 playerList.refresh();
             }
-            minecraft.setScreen(parent);
+            minecraft.gui.setScreen(parent);
         },
                 Component.translatable("gui.selectium-mod.players.removeTitle").withStyle(ChatFormatting.BOLD),
                 Component.translatable("gui.selectium-mod.players.removeDescription", selectedPlayerEntry.label.getMessage()),
@@ -313,7 +316,7 @@ public final class PlayersTab implements Tab
         @Override
         public boolean keyPressed(KeyEvent event)
         {
-            if (event.key() == GLFW.GLFW_KEY_DELETE || event.key() == GLFW.GLFW_KEY_BACKSPACE && getSelected() != null)
+            if ((event.key() == InputConstants.KEY_DELETE || event.key() == InputConstants.KEY_BACKSPACE) && getSelected() != null)
             {
                 deletePlayer();
                 return true;
@@ -351,17 +354,17 @@ public final class PlayersTab implements Tab
             }
 
             @Override
-            public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovering, float partialTick)
+            public void extractContent(GuiGraphicsExtractor graphics, boolean hovering)
             {
                 label.setMaxWidth(getContentWidth());
                 label.setPosition(getContentX(), getContentYMiddle() - 5);
-                label.extractRenderState(graphics, mouseX, mouseY, partialTick);
+                label.extractRenderState(graphics);
             }
 
             @Override
             public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick)
             {
-                if (event.button() != GLFW.GLFW_MOUSE_BUTTON_LEFT) return false;
+                if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
                 selectedPlayerEntry = this;
                 updateDisplay();
                 return true;

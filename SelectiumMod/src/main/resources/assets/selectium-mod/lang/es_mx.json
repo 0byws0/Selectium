@@ -35,6 +35,6 @@
   "gui.selectium-mod.players.remove": "Quitar",
 
   "gui.selectium-mod.stats": "Estadísticas",
-  "gui.selectium-mod.stats.personalKills": "Objetivos personales eliminados",
-  "gui.selectium-mod.stats.sharedKills": "Objetivos compartidos eliminados"
+  "gui.selectium-mod.stats.personalKills": "Enemigos personales eliminados",
+  "gui.selectium-mod.stats.sharedKills": "Enemigos grupales eliminados"
 }
