@@ -1,18 +1,19 @@
 import discord
 from discord.ext import commands
 
-from src.config import GUILD_CHANNEL_ID, LEADERBOARD_CHANNEL_ID, ALLY_CHANNEL_ID, NEUTRAL_CHANNEL_ID, TARGET_CHANNEL_ID, ORDERED_ROLES_IDS
-from src.database.player_handler import Player
+from src.config import GUILD_CHANNEL_IDS, LEADERBOARD_CHANNEL_IDS, ALLY_CHANNEL_IDS, NEUTRAL_CHANNEL_IDS, TARGET_CHANNEL_IDS, ORDERED_ROLES_IDS
+from src.database.player_model import Player
+from src.database.display_model import Display
 from src.database.database_manager import DatabaseManager
 
 class Announcements(commands.Cog):
     NO_SUBGROUP = "Others / Otros"
 
-    DISPLAYS = {DatabaseManager.GuildFields.GUILD: (GUILD_CHANNEL_ID, "SELECTIUM PLAYER LIST <:Selectium:1345924666526793848>"),
-                DatabaseManager.GuildFields.ALLY: (ALLY_CHANNEL_ID, "ALLY LIST <:Cubecraft:1468618358982443111>"),
-                DatabaseManager.GuildFields.NEUTRAL: (NEUTRAL_CHANNEL_ID, "NEUTRAL LIST 🤚🏻"),
-                DatabaseManager.GuildFields.TARGET: (TARGET_CHANNEL_ID, "TARGET LIST ⚔️"),
-                DatabaseManager.GuildFields.LEADERBOARD: (LEADERBOARD_CHANNEL_ID, "TARGETS ELIMINATED LEADERBOARD")}
+    DISPLAYS = {Display.Type.GUILD: (GUILD_CHANNEL_IDS, "SELECTIUM PLAYER LIST <:Selectium:1345924666526793848>"),
+                Display.Type.ALLY: (ALLY_CHANNEL_IDS, "ALLY LIST <:Cubecraft:1468618358982443111>"),
+                Display.Type.NEUTRAL: (NEUTRAL_CHANNEL_IDS, "NEUTRAL LIST 🤚🏻"),
+                Display.Type.TARGET: (TARGET_CHANNEL_IDS, "TARGET LIST ⚔️"),
+                Display.Type.LEADERBOARD: (LEADERBOARD_CHANNEL_IDS, "TARGET ELIMINATIONS LEADERBOARD")}
 
     def __init__(self, bot):
         self.bot = bot
@@ -22,13 +23,13 @@ class Announcements(commands.Cog):
         if not self.player_list:
             for role_id in reversed(ORDERED_ROLES_IDS):
                 try:
-                    (self.player_list.setdefault(DatabaseManager.GuildFields.GUILD, {})
+                    (self.player_list.setdefault(Display.Type.GUILD, {})
                      .setdefault((guild.get_role(role_id) or await guild.fetch_role(role_id)).name, {}))
                 except discord.DiscordException:
                     pass
 
         if player_data.org == guild.name:
-            player_group = DatabaseManager.GuildFields.GUILD
+            player_group = Display.Type.GUILD
             player_subgroup = self.NO_SUBGROUP
 
             try:
@@ -41,11 +42,11 @@ class Announcements(commands.Cog):
             except discord.DiscordException:
                 pass
         else:
-            player_group = DatabaseManager.GuildFields[player_data.cat.name]
+            player_group = Display.Type[player_data.cat.name]
             player_subgroup = player_data.org or self.NO_SUBGROUP
 
         if player_data.vanquishes is not None:
-            leaderboard_entry = self.player_list.setdefault(DatabaseManager.GuildFields.LEADERBOARD, {}).setdefault(player_data.alias, [])
+            leaderboard_entry = self.player_list.setdefault(Display.Type.LEADERBOARD, {}).setdefault(player_data.alias, [])
 
             if player_data.alias is None or not leaderboard_entry:
                 leaderboard_player = [[], 0]
@@ -62,14 +63,11 @@ class Announcements(commands.Cog):
          .append(player_data.mc_name))
 
     async def push_list_update(self, curr_datetime):
-        guild_config = await self.bot.db.get_server_data()
-        updates = {}
-
-        for field, (channel_id, title) in self.DISPLAYS.items():
+        for field, (channel_ids, title) in self.DISPLAYS.items():
             subgroups = self.player_list.get(field, {})
 
             match field:
-                case DatabaseManager.GuildFields.GUILD:
+                case Display.Type.GUILD:
                     display_str = "# " + title + "\n" + "".join(
                         (f"## {subgroup}\n" + " ".join(
                             f"`{alias} = {' / '.join(sorted(members, key=str.lower))}`" if alias else
@@ -78,7 +76,7 @@ class Announcements(commands.Cog):
                         ) + "\n\n")
                         for subgroup, aliases in subgroups.items()
                     )
-                case DatabaseManager.GuildFields.LEADERBOARD:
+                case Display.Type.LEADERBOARD:
                     rows = []
                     for alias, members in subgroups.items():
                         if alias is not None:
@@ -89,7 +87,7 @@ class Announcements(commands.Cog):
                             for names, kills in members:
                                 for name in sorted(names, key=str.lower): rows.append((name, kills))
 
-                    display_str = f"# {curr_datetime:%B %Y} {title}" + "\n```\n" + "".join(
+                    display_str = f"# {curr_datetime.strftime('%B %Y').upper()} {title}" + "\n```\n" + "".join(
                         f"{f'{name}:':<25} {f'{kills} kills':>15}\n"
                         for name, kills in sorted(rows, key=lambda x: x[1], reverse=True)) + "\n```"
                 case _:
@@ -102,34 +100,35 @@ class Announcements(commands.Cog):
                         for subgroup, aliases in sorted(subgroups.items(), key=lambda x: (x[0] == self.NO_SUBGROUP, (x[0] or "").lower()))
                     )
 
-            try:
-                channel = self.bot.get_channel(channel_id) or await self.bot.fetch_channel(channel_id)
-                
-                if msg_id := getattr(guild_config, field.value):
-                    dc_msg = channel.get_partial_message(msg_id)
+            for channel_id in channel_ids:
+                display_data = await self.bot.db.get_display_data(field, channel_id)
 
-                    if (field is DatabaseManager.GuildFields.LEADERBOARD and
-                            dc_msg.created_at.strftime("%Y-%m") != curr_datetime.strftime("%Y-%m")):
-                        for category in Player.Category:
-                            await self.bot.db.update_player(DatabaseManager.PlayerFields.CATEGORY, category,
-                                                            {DatabaseManager.PlayerFields.KILLS: None})
-                        updates[field] = None
-                    else:
-                        await dc_msg.edit(content=display_str)
+                try:
+                    channel = self.bot.get_channel(channel_id) or await self.bot.fetch_channel(channel_id)
 
+                    if display_data and (msg_id := display_data.msg_id):
+                        dc_msg = channel.get_partial_message(msg_id)
+
+                        if field is Display.Type.LEADERBOARD and dc_msg.created_at.strftime("%Y-%m") != curr_datetime.strftime("%Y-%m"):
+                            for category in Player.Category:
+                                await self.bot.db.update_player(DatabaseManager.PlayerFields.CATEGORY, category,
+                                                                {DatabaseManager.PlayerFields.KILLS: None})
+                            for leaderboard_id in channel_ids: await self.bot.db.upsert_display_data(field, leaderboard_id, None)
+                            break
+                        else:
+                            await dc_msg.edit(content=display_str)
+                            continue
+                except discord.NotFound:
+                    pass
+                except discord.HTTPException:
                     continue
-            except discord.NotFound:
-                pass
-            except discord.HTTPException:
-                continue
 
-            try:
-                updates[field] = (await channel.send(display_str)).id
-            except discord.DiscordException:
-                pass
+                try:
+                    await self.bot.db.upsert_display_data(field, channel_id, (await channel.send(display_str)).id)
+                except discord.DiscordException:
+                    pass
 
         self.player_list.clear()
-        if updates: await self.bot.db.update_server_data(updates)
 
 async def setup(bot):
     await bot.add_cog(Announcements(bot))

@@ -4,8 +4,8 @@ from enum import Enum
 from uuid import UUID
 import hashlib
 
-from src.database.player_handler import Player
-from src.database.guild_handler import GuildConfig
+from src.database.player_model import Player
+from src.database.display_model import Display
 
 class DatabaseManager:
     class PlayerFields(Enum):
@@ -59,13 +59,6 @@ class DatabaseManager:
         def collation(self):
             return "COLLATE NOCASE" if self in (self.USERNAME, self.ALT, self.CLAN) else ""
 
-    class GuildFields(Enum):
-        GUILD = "guild_msg_id"
-        LEADERBOARD = "leaderboard_msg_id"
-        ALLY = "ally_msg_id"
-        NEUTRAL = "neutral_msg_id"
-        TARGET = "target_msg_id"
-
     def __init__(self):
         self.conn = None
 
@@ -87,14 +80,11 @@ class DatabaseManager:
                         {self.PlayerFields.TOKEN.value} BLOB,
                         {self.PlayerFields.KILLS.value} INTEGER)""")
 
-        await self.conn.execute(f"""CREATE TABLE IF NOT EXISTS server (
-                                id INTEGER PRIMARY KEY,
-                                {self.GuildFields.GUILD.value} INTEGER,
-                                {self.GuildFields.LEADERBOARD.value} INTEGER,
-                                {self.GuildFields.ALLY.value} INTEGER,
-                                {self.GuildFields.NEUTRAL.value} INTEGER,
-                                {self.GuildFields.TARGET.value} INTEGER)""")
-        await self.conn.execute("INSERT OR IGNORE INTO server (id) VALUES (1)")
+        await self.conn.execute("""CREATE TABLE IF NOT EXISTS displays(
+                                    display TEXT NOT NULL,
+                                    channel_id INTEGER NOT NULL,
+                                    message_id INTEGER,
+                                    PRIMARY KEY (display, channel_id))""")
 
     async def close(self):
         await self.conn.close()
@@ -182,23 +172,14 @@ class DatabaseManager:
 
         return [self._row_to_player(row) for row in rows]
 
-    async def get_server_data(self):
-        cur = await self.conn.execute("SELECT guild_msg_id, leaderboard_msg_id, ally_msg_id, neutral_msg_id, target_msg_id "
-                                      "FROM server WHERE id=1")
+    async def get_display_data(self, display: Display.Type, channel: int):
+        row = await self.conn.execute_fetchall("SELECT channel_id, message_id FROM displays "
+                                                "WHERE display=:display AND channel_id=:channel_id",
+                                                {"display": display.name, "channel_id": channel})
 
-        row = await cur.fetchone()
-        return GuildConfig(**{f.value: row[f.value] for f in self.GuildFields})
+        return Display(display, row[0]["channel_id"], row[0]["message_id"]) if row else None
 
-    async def update_server_data(self, updates: dict[GuildFields, int | None]):
-        set_clauses = []
-        payload = {}
-
-        for column, col_input in updates.items():
-            if not isinstance(column, self.GuildFields): raise TypeError("column is not a valid GuildFields enum")
-
-            set_clauses.append(f"{column.value}=:{column.value}")
-            payload[column.value] = col_input
-
-        if not set_clauses: raise TypeError("No parameters provided")
-
-        await self.conn.execute(f"UPDATE server SET {', '.join(set_clauses)} WHERE id=1", payload)
+    async def upsert_display_data(self, display: Display.Type, channel: int, msg: int | None):
+        await self.conn.execute("INSERT INTO displays (display, channel_id, message_id) VALUES (:display, :channel_id, :message_id) "
+                                "ON CONFLICT (display, channel_id) DO UPDATE SET message_id=:message_id",
+                                {"display": display.name, "channel_id": channel, "message_id": msg})

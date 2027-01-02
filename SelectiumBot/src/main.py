@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 import asyncio
 
 from src.config import log_listener, TOKEN
-from src.database.player_handler import MojangAPI
+from src.database.player_model import MojangAPI
 from src.database.database_manager import DatabaseManager
 from src.websocket.connection_manager import ConnectionManager
 from src.websocket.router import ws_router

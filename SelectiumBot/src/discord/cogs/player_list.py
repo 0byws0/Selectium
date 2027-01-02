@@ -9,7 +9,7 @@ import secrets
 from src.config import GUILD_ID, MOD_ROLE_IDS, BOT_ROLE_IDS
 from src.database.database_manager import DatabaseManager
 from src.websocket.connection_manager import ConnectionManager
-from src.database.player_handler import Player
+from src.database.player_model import Player
 
 class PlayerList(commands.Cog):
     def __init__(self, bot):
