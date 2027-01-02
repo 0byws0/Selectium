@@ -72,20 +72,20 @@ class PlayerList(commands.Cog):
     @app_commands.command(name="player_edit")
     @app_commands.guilds(discord.Object(GUILD_ID))
     @app_commands.checks.has_any_role(*BOT_ROLE_IDS)
-    async def player_edit(self, interaction, field: DatabaseManager.Fields, field_input: str, alt: str = None, clan: str = None,
+    async def player_edit(self, interaction, field: DatabaseManager.PlayerFields, field_input: str, alt: str = None, clan: str = None,
                           category: Player.Category = None, discord: str = None, token: str = None, kills: str = None):
         await interaction.response.defer()
 
         upd_params = {}
-        if alt is not None: upd_params[DatabaseManager.Fields.ALT.value] = alt if alt != "-" else None
-        if clan is not None: upd_params[DatabaseManager.Fields.CLAN.value] = clan if clan != "-" else None
-        if category is not None: upd_params[DatabaseManager.Fields.CATEGORY.value] = category
-        if discord is not None: upd_params[DatabaseManager.Fields.DISCORD.value] = discord if discord.isdigit() else None
-        if token is not None: upd_params[DatabaseManager.Fields.TOKEN.value] = None
-        if kills is not None: upd_params[DatabaseManager.Fields.KILLS.value] = kills if kills.isdigit() else None
+        if alt is not None: upd_params[DatabaseManager.PlayerFields.ALT] = alt if alt != "-" else None
+        if clan is not None: upd_params[DatabaseManager.PlayerFields.CLAN] = clan if clan != "-" else None
+        if category is not None: upd_params[DatabaseManager.PlayerFields.CATEGORY] = category
+        if discord is not None: upd_params[DatabaseManager.PlayerFields.DISCORD] = discord if discord.isdigit() else None
+        if token is not None: upd_params[DatabaseManager.PlayerFields.TOKEN] = None
+        if kills is not None: upd_params[DatabaseManager.PlayerFields.KILLS] = kills if kills.isdigit() else None
 
         if upd_params:
-            if player_data_list := await self.bot.db.update_player(field, field_input, **upd_params):
+            if player_data_list := await self.bot.db.update_player(field, field_input, upd_params):
                 if token is not None:
                     for player_data in player_data_list: await self.bot.conn_manager.disconnect(player_data.mc_uuid)
                 if any(f is not None for f in (alt, clan, category)): await self.bot.conn_manager.broadcast(ConnectionManager.Actions.LIST_EDIT, player_data_list)
@@ -99,7 +99,7 @@ class PlayerList(commands.Cog):
     @app_commands.command(name="player_info")
     @app_commands.guilds(discord.Object(GUILD_ID))
     @app_commands.checks.has_any_role(*BOT_ROLE_IDS)
-    async def player_info(self, interaction, field: DatabaseManager.Fields, field_input: str):
+    async def player_info(self, interaction, field: DatabaseManager.PlayerFields, field_input: str):
         await interaction.response.defer()
 
         if player_data_list := await self.bot.db.get_player(field, field_input):
@@ -110,7 +110,7 @@ class PlayerList(commands.Cog):
     @app_commands.command(name="player_remove")
     @app_commands.guilds(discord.Object(GUILD_ID))
     @app_commands.checks.has_any_role(*BOT_ROLE_IDS)
-    async def player_remove(self, interaction, field: DatabaseManager.Fields, field_input: str):
+    async def player_remove(self, interaction, field: DatabaseManager.PlayerFields, field_input: str):
         await interaction.response.defer()
 
         if player_data_list := await self.bot.db.remove_player(field, field_input):
@@ -122,19 +122,19 @@ class PlayerList(commands.Cog):
             await interaction.followup.send(f"{field.name.capitalize()} `{field_input}` not found in database")
 
     async def discord_autocomplete(self, field, interaction, current, choices):
-        if not field or not current or field == DatabaseManager.Fields.TOKEN: return choices
+        if not field or not current or field == DatabaseManager.PlayerFields.TOKEN: return choices
 
         # field_data = await self.bot.db.get_field(field)
-        field_data = interaction.guild.members if field == DatabaseManager.Fields.DISCORD \
+        field_data = interaction.guild.members if field == DatabaseManager.PlayerFields.DISCORD \
             else await self.bot.db.get_field(field)
         current = unicodedata.normalize("NFKD", current).lower()
 
         for item in field_data:
             match field:
-                case DatabaseManager.Fields.CATEGORY:
+                case DatabaseManager.PlayerFields.CATEGORY:
                     choice_value = item.name
                     choice_name = choice_value
-                case DatabaseManager.Fields.DISCORD:
+                case DatabaseManager.PlayerFields.DISCORD:
                     # choice_value = str(item)
                     # choice_name = dc_name.display_name if (dc_name := self.bot.get_user(item)) else choice_value
                     choice_value = str(item.id)
@@ -154,24 +154,24 @@ class PlayerList(commands.Cog):
     @player_info.autocomplete("field_input")
     @player_remove.autocomplete("field_input")
     async def field_input_autocomplete(self, interaction, current):
-        return await self.discord_autocomplete(DatabaseManager.Fields(field_name) if (field_name := interaction.namespace.field) else None,
+        return await self.discord_autocomplete(DatabaseManager.PlayerFields(field_name) if (field_name := interaction.namespace.field) else None,
                                                interaction, current, [])
 
     @player_edit.autocomplete("alt")
     async def edit_alt_autocomplete(self, interaction, current):
-        return await self.discord_autocomplete(DatabaseManager.Fields.ALT, interaction, current,
+        return await self.discord_autocomplete(DatabaseManager.PlayerFields.ALT, interaction, current,
                                                [app_commands.Choice(name="- (remove)", value="-")]
                                                if not current or current in ["-", "- (remove)"] else [])
 
     @player_edit.autocomplete("clan")
     async def edit_clan_autocomplete(self, interaction, current):
-        return await self.discord_autocomplete(DatabaseManager.Fields.CLAN, interaction, current,
+        return await self.discord_autocomplete(DatabaseManager.PlayerFields.CLAN, interaction, current,
                                                [app_commands.Choice(name="- (remove)", value="-")]
                                                if not current or current in ["-", "- (remove)"] else [])
 
     @player_edit.autocomplete("discord")
     async def edit_discord_autocomplete(self, interaction, current):
-        return await self.discord_autocomplete(DatabaseManager.Fields.DISCORD, interaction, current,
+        return await self.discord_autocomplete(DatabaseManager.PlayerFields.DISCORD, interaction, current,
                                                [app_commands.Choice(name="- (remove)", value="-")]
                                                if not current or current in ["-", "- (remove)"] else [])
 
@@ -181,7 +181,7 @@ class PlayerList(commands.Cog):
 
     @player_edit.autocomplete("kills")
     async def edit_kills_autocomplete(self, interaction, current):
-        return await self.discord_autocomplete(DatabaseManager.Fields.KILLS, interaction, current,
+        return await self.discord_autocomplete(DatabaseManager.PlayerFields.KILLS, interaction, current,
                                                [app_commands.Choice(name="- (remove)", value="-")]
                                                if not current or current in ["-", "- (remove)"] else [])
 
@@ -194,7 +194,7 @@ class PlayerList(commands.Cog):
                     token = secrets.token_hex(32)
 
                     await dc_member.send(embed=self._token_embed(player_data.mc_name, player_data.mc_uuid, token))
-                    return {DatabaseManager.Fields.TOKEN.value:token}
+                    return {DatabaseManager.PlayerFields.TOKEN: token}
             except discord.DiscordException:
                 pass
         return {}

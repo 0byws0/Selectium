@@ -8,7 +8,7 @@ from src.database.player_handler import Player
 from src.database.guild_handler import GuildConfig
 
 class DatabaseManager:
-    class Fields(Enum):
+    class PlayerFields(Enum):
         UUID = "mc_uuid"
         USERNAME = "mc_name"
         CATEGORY = "cat"
@@ -59,39 +59,49 @@ class DatabaseManager:
         def collation(self):
             return "COLLATE NOCASE" if self in (self.USERNAME, self.ALT, self.CLAN) else ""
 
+    class GuildFields(Enum):
+        GUILD = "guild_msg_id"
+        LEADERBOARD = "leaderboard_msg_id"
+        ALLY = "ally_msg_id"
+        NEUTRAL = "neutral_msg_id"
+        TARGET = "target_msg_id"
+
     def __init__(self):
         self.conn = None
 
     async def connect(self):
         self.conn = await aiosqlite.connect("data/database.db", timeout=30, isolation_level=None)
-        # self.conn.row_factory = aiosqlite.Row
+        self.conn.row_factory = aiosqlite.Row
+
         await self.conn.execute("PRAGMA journal_mode=WAL")
         await self.conn.execute("PRAGMA synchronous=NORMAL")
 
         await self.conn.execute(f"""CREATE TABLE IF NOT EXISTS players (
-                        {self.Fields.UUID.value} BLOB PRIMARY KEY,
-                        {self.Fields.USERNAME.value} TEXT NOT NULL,
-                        {self.Fields.CATEGORY.value} TEXT CHECK ({self.Fields.CATEGORY.value} IN ({", ".join(f"'{cat.name}'" for cat in Player.Category)})),
-                        {self.Fields.CLAN.value} TEXT,
-                        {self.Fields.ALT.value} TEXT,
-                        {self.Fields.DISCORD.value} INTEGER,
-                        {self.Fields.TOKEN.value} BLOB,
-                        {self.Fields.KILLS.value} INTEGER)""")
+                        {self.PlayerFields.UUID.value} BLOB PRIMARY KEY,
+                        {self.PlayerFields.USERNAME.value} TEXT NOT NULL,
+                        {self.PlayerFields.CATEGORY.value} TEXT CHECK ({self.PlayerFields.CATEGORY.value} 
+                        IN ({", ".join(f"'{cat.name}'" for cat in Player.Category)})),
+                        {self.PlayerFields.CLAN.value} TEXT,
+                        {self.PlayerFields.ALT.value} TEXT,
+                        {self.PlayerFields.DISCORD.value} INTEGER,
+                        {self.PlayerFields.TOKEN.value} BLOB,
+                        {self.PlayerFields.KILLS.value} INTEGER)""")
 
         await self.conn.execute(f"""CREATE TABLE IF NOT EXISTS server (
                                 id INTEGER PRIMARY KEY,
-                                guild_msg_id INTEGER,
-                                leaderboard_msg_id INTEGER,
-                                ally_msg_id INTEGER,
-                                neutral_msg_id INTEGER,
-                                target_msg_id INTEGER)""")
+                                {self.GuildFields.GUILD.value} INTEGER,
+                                {self.GuildFields.LEADERBOARD.value} INTEGER,
+                                {self.GuildFields.ALLY.value} INTEGER,
+                                {self.GuildFields.NEUTRAL.value} INTEGER,
+                                {self.GuildFields.TARGET.value} INTEGER)""")
+        await self.conn.execute("INSERT OR IGNORE INTO server (id) VALUES (1)")
 
     async def close(self):
         await self.conn.close()
 
-    async def backup(self, backup_timestamp: str):
+    async def backup(self, curr_datetime):
         backups = [file for file in os.listdir("data") if file.startswith("database_") and file.endswith(".db")]
-        if (new_backup := f"database_{backup_timestamp}.db") in backups: return
+        if (new_backup := f"database_{curr_datetime:%Y-%m-%d}.db") in backups: return
 
         async with aiosqlite.connect(f"data/{new_backup}") as dst: await self.conn.backup(dst)
         backups.append(new_backup)
@@ -99,40 +109,33 @@ class DatabaseManager:
         for file in sorted(backups, reverse=True)[3:]: os.remove(f"data/{file}")
 
     def _row_to_player(self, row) -> Player:
-        return Player(self.Fields.UUID.deconvert(row[0]),
-                      self.Fields.USERNAME.deconvert(row[1]),
-                      self.Fields.CATEGORY.deconvert(row[2]),
-                      self.Fields.CLAN.deconvert(row[3]),
-                      self.Fields.ALT.deconvert(row[4]),
-                      self.Fields.DISCORD.deconvert(row[5]),
-                      self.Fields.TOKEN.deconvert(row[6]),
-                      self.Fields.KILLS.deconvert(row[7]))
+        return Player(**{f.value:f.deconvert(row[f.value]) for f in self.PlayerFields})
 
-    async def get_field(self, field: Fields):
-        if not isinstance(field, self.Fields): raise TypeError("field is not a valid Fields enum")
+    async def get_field(self, field: PlayerFields):
+        if not isinstance(field, self.PlayerFields): raise TypeError("field is not a valid PlayerFields enum")
         rows = await self.conn.execute_fetchall(f"SELECT DISTINCT {field.value} from players "
                                       f"WHERE {field.value} IS NOT NULL")
         return [field.deconvert(row[0]) for row in rows]
 
-    async def get_player(self, field: Fields = None, field_input = None):
+    async def get_player(self, field: PlayerFields = None, field_input = None):
         if field is None:
-            rows = await self.conn.execute_fetchall(f"SELECT * FROM players ORDER BY {self.Fields.UUID.value}")
+            rows = await self.conn.execute_fetchall(f"SELECT * FROM players ORDER BY {self.PlayerFields.UUID.value}")
         else:
-            if not isinstance(field, self.Fields): raise TypeError("field is not a valid Fields enum")
+            if not isinstance(field, self.PlayerFields): raise TypeError("field is not a valid PlayerFields enum")
 
             field_input = field.convert(field_input)
             rows = await self.conn.execute_fetchall(f"SELECT * FROM players "
-                        f"WHERE {field.value}=:input "
-                        f"{field.collation()} "
-                        f"ORDER BY {self.Fields.UUID.value}",
-                        {"input": field_input})
+                                                    f"WHERE {field.value}=:input "
+                                                    f"{field.collation()} "
+                                                    f"ORDER BY {self.PlayerFields.UUID.value}",
+                                                    {"input": field_input})
 
         return [self._row_to_player(row) for row in rows]
 
     async def insert_player(self, player_data: Player):
         cur = await self.conn.execute(f"INSERT INTO players "
                                       f"VALUES (:mc_uuid, :mc_name, :cat, :org, :alias, :dc_id, :token_hash, :vanquishes) "
-                                      f"ON CONFLICT ({self.Fields.UUID.value}) DO NOTHING",
+                                      f"ON CONFLICT ({self.PlayerFields.UUID.value}) DO NOTHING",
                                       {"mc_uuid": player_data.mc_uuid.bytes,
                                        "mc_name": player_data.mc_name,
                                        "cat": player_data.cat.name,
@@ -144,39 +147,38 @@ class DatabaseManager:
 
         return cur.rowcount != 0
 
-    async def update_player(self, field: Fields, field_input, **updates):
-        if not isinstance(field, self.Fields): raise TypeError("field is not a valid Fields enum")
+    async def update_player(self, field: PlayerFields, field_input, updates):
+        if not isinstance(field, self.PlayerFields): raise TypeError("field is not a valid PlayerFields enum")
 
-        field_input = field.convert(field_input)
-        database_columns = [f.value for f in self.Fields]
         set_clauses = []
-        payload = {"input":field_input}
+        payload = {"input":field.convert(field_input)}
 
         for column, col_input in updates.items():
-            if column in database_columns:
-                set_clauses.append(f"{column}=:{column}")
-                payload[column] = self.Fields(column).convert(col_input)
+            if not isinstance(column, self.PlayerFields): raise TypeError("column is not a valid PlayerFields enum")
+
+            set_clauses.append(f"{column.value}=:{column.value}")
+            payload[column.value] = column.convert(col_input)
 
         if not set_clauses: raise TypeError("No parameters provided")
 
         rows = await self.conn.execute_fetchall(f"UPDATE players SET "
-                    f"{', '.join(set_clauses)} "
-                    f"WHERE {field.value}=:input "
-                    f"{field.collation()} "
-                    f"RETURNING *",
-                    payload)
+                                                f"{', '.join(set_clauses)} "
+                                                f"WHERE {field.value}=:input "
+                                                f"{field.collation()} "
+                                                f"RETURNING *",
+                                                payload)
 
         return [self._row_to_player(row) for row in rows]
 
-    async def remove_player(self, field: Fields, field_input):
-        if not isinstance(field, self.Fields): raise TypeError("field is not a valid Fields enum")
+    async def remove_player(self, field: PlayerFields, field_input):
+        if not isinstance(field, self.PlayerFields): raise TypeError("field is not a valid PlayerFields enum")
 
         field_input = field.convert(field_input)
         rows = await self.conn.execute_fetchall(f"DELETE FROM players "
-                    f"WHERE {field.value}=:input "
-                    f"{field.collation()} "
-                    f"RETURNING *",
-                    {"input":field_input})
+                                                f"WHERE {field.value}=:input "
+                                                f"{field.collation()} "
+                                                f"RETURNING *",
+                                                {"input":field_input})
 
         return [self._row_to_player(row) for row in rows]
 
@@ -185,23 +187,18 @@ class DatabaseManager:
                                       "FROM server WHERE id=1")
 
         row = await cur.fetchone()
-        return (GuildConfig(row[0], row[1], row[2], row[3], row[4]) if row
-                else GuildConfig(None, None, None, None, None))
+        return GuildConfig(**{f.value: row[f.value] for f in self.GuildFields})
 
-    async def insert_server_data(self, guild_msg_id: int = None, leaderboard_msg_id: int = None,
-                                 ally_msg_id: int = None, neutral_msg_id: int = None, target_msg_id: int = None):
-        if all(id is None for id in (guild_msg_id, leaderboard_msg_id, ally_msg_id, neutral_msg_id, target_msg_id)): raise TypeError("No parameters provided")
+    async def update_server_data(self, updates: dict[GuildFields, int | None]):
+        set_clauses = []
+        payload = {}
 
-        await self.conn.execute("INSERT INTO server "
-                                "VALUES (1, :guild_msg_id, :leaderboard_msg_id, :ally_msg_id, :neutral_msg_id, :target_msg_id) "
-                                "ON CONFLICT (id) DO UPDATE SET "
-                                "guild_msg_id=COALESCE(:guild_msg_id, guild_msg_id), "
-                                "leaderboard_msg_id=COALESCE(:leaderboard_msg_id, leaderboard_msg_id), "
-                                "ally_msg_id=COALESCE(:ally_msg_id, ally_msg_id), "
-                                "neutral_msg_id=COALESCE(:neutral_msg_id, neutral_msg_id), "
-                                "target_msg_id=COALESCE(:target_msg_id, target_msg_id)",
-                                {"guild_msg_id": guild_msg_id,
-                                 "leaderboard_msg_id": leaderboard_msg_id,
-                                 "ally_msg_id": ally_msg_id,
-                                 "neutral_msg_id": neutral_msg_id,
-                                 "target_msg_id": target_msg_id})
+        for column, col_input in updates.items():
+            if not isinstance(column, self.GuildFields): raise TypeError("column is not a valid GuildFields enum")
+
+            set_clauses.append(f"{column.value}=:{column.value}")
+            payload[column.value] = col_input
+
+        if not set_clauses: raise TypeError("No parameters provided")
+
+        await self.conn.execute(f"UPDATE server SET {', '.join(set_clauses)} WHERE id=1", payload)

@@ -1,6 +1,5 @@
 import discord
 from discord.ext import commands, tasks
-from datetime import datetime
 
 from src.config import GUILD_ID
 from src.database.database_manager import DatabaseManager
@@ -16,8 +15,9 @@ class Maintenance(commands.Cog):
 
     @tasks.loop(minutes=30)
     async def update(self):
+        curr_datetime = discord.utils.utcnow()
         try:
-            await self.bot.db.backup(datetime.now().strftime("%Y-%m-%d"))
+            await self.bot.db.backup(curr_datetime)
         except Exception:
             pass
         try:
@@ -40,16 +40,16 @@ class Maintenance(commands.Cog):
                     self.upd_last_uuid = player_data.mc_uuid
                 elif upd_count >= 0:
                     await player_data.update()
-                    upd_params[DatabaseManager.Fields.USERNAME.value] = player_data.mc_name
+                    upd_params[DatabaseManager.PlayerFields.USERNAME] = player_data.mc_name
                 upd_count += 1
 
             if player_list_cog: upd_params.update(await player_list_cog.update_player_data(guild, player_data))
 
             if upd_params:
-                await self.bot.db.update_player(DatabaseManager.Fields.UUID, player_data.mc_uuid, **upd_params)
+                await self.bot.db.update_player(DatabaseManager.PlayerFields.UUID, player_data.mc_uuid, upd_params)
 
             if announcements_cog: await announcements_cog.append_list_player(guild, player_data)
-        if announcements_cog: await announcements_cog.push_list_update()
+        if announcements_cog: await announcements_cog.push_list_update(curr_datetime)
 
     @update.before_loop
     async def before_update(self):
